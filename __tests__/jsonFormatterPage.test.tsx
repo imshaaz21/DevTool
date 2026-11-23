@@ -71,4 +71,76 @@ describe('JsonFormatterPage', () => {
       expect(screen.queryByText(/inner JSON.*unpacked/i)).not.toBeInTheDocument();
     });
   });
+
+  it('defaults to full width when valid JSON is loaded and allows toggling to split view', async () => {
+    render(
+      <SidebarProvider>
+        <JsonFormatterPage />
+      </SidebarProvider>
+    );
+
+    // Initially in split view, Input JSON is visible
+    expect(screen.getByText('Input JSON')).toBeInTheDocument();
+
+    // Load sample valid JSON
+    const sampleBtn = screen.getByText('Sample Inner JSON');
+    fireEvent.click(sampleBtn);
+
+    // Once formatted, it auto-defaults to full width (Input JSON hidden to give full width)
+    await waitFor(() => {
+      expect(screen.queryByText('Input JSON')).not.toBeInTheDocument();
+      expect(screen.getAllByText('Full Width').length).toBeGreaterThanOrEqual(1);
+    });
+
+    // Toggle back to Split View using the header or card button
+    const splitBtn = screen.getAllByRole('button', { name: /split/i })[0];
+    fireEvent.click(splitBtn);
+
+    // Input JSON is visible again
+    expect(screen.getByText('Input JSON')).toBeInTheDocument();
+  });
+
+  it('allows clicking Edit Input in full width mode to return to split view', async () => {
+    render(
+      <SidebarProvider>
+        <JsonFormatterPage />
+      </SidebarProvider>
+    );
+
+    const sampleBtn = screen.getByText('Sample Inner JSON');
+    fireEvent.click(sampleBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Edit Input')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText('Edit Input'));
+
+    expect(screen.getByText('Input JSON')).toBeInTheDocument();
+  });
+
+  it('clears all content and restores split view when Clear is clicked', async () => {
+    render(
+      <SidebarProvider>
+        <JsonFormatterPage />
+      </SidebarProvider>
+    );
+
+    const sampleBtn = screen.getByText('Sample Inner JSON');
+    fireEvent.click(sampleBtn);
+
+    await waitFor(() => {
+      expect(screen.queryByText('Input JSON')).not.toBeInTheDocument();
+    });
+
+    // Clear all using the clear button in the full width output toolbar
+    const clearBtns = screen.getAllByRole('button', { name: /clear/i });
+    fireEvent.click(clearBtns[0]);
+
+    // Resets back to split view ready for new input
+    await waitFor(() => {
+      expect(screen.getByText('Input JSON')).toBeInTheDocument();
+      expect(screen.getByText('Waiting for valid JSON input...')).toBeInTheDocument();
+    });
+  });
 });

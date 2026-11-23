@@ -28,10 +28,14 @@ import {
   Check,
   AlertCircle,
   Sparkles,
+  Columns2,
+  Maximize2,
+  Edit3,
 } from 'lucide-react';
 
 type ActionMode = 'format' | 'parse' | 'minify';
 type EditorMode = 'tree' | 'code' | 'view' | 'form' | 'text';
+type ViewLayout = 'split' | 'full';
 
 const SAMPLE_STRINGIFIED_JSON = `{\n  "event": "order_dispatched",\n  "timestamp": 1726650000,\n  "payload": "{\\"orderId\\":\\"ORD-88219\\",\\"customer\\":\\"{\\\\\\"id\\\\\\":\\\\\\"CUST-99\\\\\\",\\\\\\"name\\\\\\":\\\\\\"Khalid Mansoor\\\\\\"}\\",\\"items\\":\\"[{\\\\\\"sku\\\\\\":\\\\\\"SKU-A1\\\\\\",\\\\\\"qty\\\\\\":2},{\\\\\\"sku\\\\\\":\\\\\\"SKU-B4\\\\\\",\\\\\\"qty\\\\\\":1}]\\"}",\n  "meta": "{\\"service\\":\\"warehouse-edge\\",\\"region\\":\\"me-central-1\\"}"\n}`;
 
@@ -49,6 +53,8 @@ export default function JsonFormatterPage() {
   const [editorMode, setEditorMode] = useState<EditorMode>('code');
   const [isAutoFormat, setIsAutoFormat] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [viewLayout, setViewLayout] = useState<ViewLayout>('split');
+  const [userToggledLayout, setUserToggledLayout] = useState(false);
 
   const handleAction = useCallback(() => {
     if (!input.trim()) {
@@ -57,6 +63,8 @@ export default function JsonFormatterPage() {
       setError('');
       setIterations(undefined);
       setUnwrappedCount(0);
+      setViewLayout('split');
+      setUserToggledLayout(false);
       return;
     }
 
@@ -94,12 +102,18 @@ export default function JsonFormatterPage() {
       if (result.unwrappedCount) {
         setUnwrappedCount(result.unwrappedCount);
       }
+      if (!userToggledLayout) {
+        setViewLayout('full');
+      }
     } else {
       setError(result.error || 'An error occurred');
       setOutput('');
       setOutputJson(null);
+      if (!userToggledLayout) {
+        setViewLayout('split');
+      }
     }
-  }, [input, mode, indentSize, unwrapInner]);
+  }, [input, mode, indentSize, unwrapInner, userToggledLayout]);
 
   useEffect(() => {
     if (!isAutoFormat) return;
@@ -120,6 +134,11 @@ export default function JsonFormatterPage() {
     }
   };
 
+  const handleLayoutChange = (newLayout: ViewLayout) => {
+    setViewLayout(newLayout);
+    setUserToggledLayout(true);
+  };
+
   const handleClear = () => {
     setInput('');
     setOutput('');
@@ -127,10 +146,13 @@ export default function JsonFormatterPage() {
     setError('');
     setIterations(undefined);
     setUnwrappedCount(0);
+    setViewLayout('split');
+    setUserToggledLayout(false);
   };
 
   const handleLoadSample = () => {
     setInput(SAMPLE_STRINGIFIED_JSON);
+    setUserToggledLayout(false);
   };
 
   const getActionButtonText = () => {
@@ -229,6 +251,41 @@ export default function JsonFormatterPage() {
             </button>
           </div>
 
+          {/* View Layout Switcher */}
+          <div
+            className="flex p-0.5 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900"
+            role="group"
+            aria-label="View layout"
+          >
+            <button
+              type="button"
+              onClick={() => handleLayoutChange('split')}
+              className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                viewLayout === 'split'
+                  ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 shadow-sm'
+                  : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
+              }`}
+              title="Side-by-side view (Input and Output)"
+            >
+              <Columns2 size={13} />
+              <span>Split</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleLayoutChange('full')}
+              disabled={!output}
+              className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                viewLayout === 'full'
+                  ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 shadow-sm'
+                  : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 disabled:opacity-40 disabled:cursor-not-allowed'
+              }`}
+              title="Full width formatted result"
+            >
+              <Maximize2 size={13} />
+              <span>Full Width</span>
+            </button>
+          </div>
+
           {!isAutoFormat && (
             <button
               onClick={handleAction}
@@ -252,29 +309,42 @@ export default function JsonFormatterPage() {
 
         {/* Editors Layout */}
         <div className="flex-1 flex flex-col p-4 gap-4 overflow-hidden">
-          <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-4 min-h-0">
+          <div
+            className={`flex-1 min-h-0 ${
+              viewLayout === 'full'
+                ? 'flex flex-col'
+                : 'grid grid-cols-1 lg:grid-cols-2 gap-4'
+            }`}
+          >
             {/* Input Editor */}
-            <StyledJsonInput
-              title="Input JSON"
-              value={input}
-              onChange={setInput}
-              placeholder="Paste or type raw, minified, or stringified JSON here (including fields with inner stringified JSON)..."
-              height="100%"
-              className="flex-1 min-h-0"
-              allowFormat={false}
-              allowMinify={false}
-              allowClear={true}
-              allowUpload={true}
-              allowCopy={true}
-            />
+            {viewLayout === 'split' && (
+              <StyledJsonInput
+                title="Input JSON"
+                value={input}
+                onChange={setInput}
+                placeholder="Paste or type raw, minified, or stringified JSON here (including fields with inner stringified JSON)..."
+                height="100%"
+                className="flex-1 min-h-0"
+                allowFormat={false}
+                allowMinify={false}
+                allowClear={true}
+                allowUpload={true}
+                allowCopy={true}
+              />
+            )}
 
             {/* Output Editor */}
-            <div className="card p-0 flex flex-col overflow-hidden">
+            <div className="card p-0 flex flex-col overflow-hidden flex-1 min-h-0">
               <div className="px-4 py-2 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-900/50 flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400 font-mono">
                     Formatted Result
                   </span>
+                  {viewLayout === 'full' && (
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800/80">
+                      Full Width
+                    </span>
+                  )}
                   {unwrappedCount > 0 && (
                     <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/80 flex items-center gap-1">
                       <Check size={11} className="text-emerald-500" />
@@ -291,6 +361,43 @@ export default function JsonFormatterPage() {
                 </div>
 
                 <div className="flex items-center gap-2">
+                  {/* Quick Edit Input action when in full width */}
+                  {viewLayout === 'full' && (
+                    <button
+                      type="button"
+                      onClick={() => handleLayoutChange('split')}
+                      className="btn btn-secondary btn-sm flex items-center gap-1.5 text-xs text-neutral-700 dark:text-neutral-300"
+                      title="Show input editor to edit raw JSON"
+                    >
+                      <Edit3 size={12} />
+                      <span>Edit Input</span>
+                    </button>
+                  )}
+
+                  {/* Toggle Width button */}
+                  {viewLayout === 'full' ? (
+                    <button
+                      type="button"
+                      onClick={() => handleLayoutChange('split')}
+                      className="btn btn-secondary btn-sm flex items-center gap-1.5 text-xs"
+                      title="Switch to side-by-side split view"
+                    >
+                      <Columns2 size={12} />
+                      <span>Split View</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleLayoutChange('full')}
+                      disabled={!output}
+                      className="btn btn-secondary btn-sm flex items-center gap-1.5 text-xs"
+                      title="Expand formatted output to full width"
+                    >
+                      <Maximize2 size={12} />
+                      <span>Full Width</span>
+                    </button>
+                  )}
+
                   {outputJson && mode === 'format' && (
                     <div className="w-24">
                       <CustomSelect
@@ -305,6 +412,7 @@ export default function JsonFormatterPage() {
                       />
                     </div>
                   )}
+
                   <button
                     onClick={handleCopy}
                     disabled={!output}
@@ -313,6 +421,19 @@ export default function JsonFormatterPage() {
                     {copied ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
                     <span>{copied ? 'Copied' : 'Copy'}</span>
                   </button>
+
+                  {/* Clear button in Full Width toolbar */}
+                  {viewLayout === 'full' && (
+                    <button
+                      type="button"
+                      onClick={handleClear}
+                      className="btn btn-secondary btn-sm flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400 hover:text-red-600 dark:hover:text-red-400"
+                      title="Clear all and start new JSON"
+                    >
+                      <Trash2 size={12} />
+                      <span>Clear</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
