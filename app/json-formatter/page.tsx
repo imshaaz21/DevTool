@@ -18,10 +18,15 @@ import {
   parseStringifiedJSON,
   formatJSON,
   minifyJSON,
+  extractInvoiceFilename,
+  generateTimestampFilename,
+  normalizeJsonFilename,
   FormatterResult,
 } from '@/lib/jsonFormatter';
+import { downloadTextFile } from '@/lib/clipboard';
 import {
   Copy,
+  Download,
   Wand2,
   FileJson,
   Trash2,
@@ -31,6 +36,7 @@ import {
   Columns2,
   Maximize2,
   Edit3,
+  X,
 } from 'lucide-react';
 
 type ActionMode = 'format' | 'parse' | 'minify';
@@ -55,6 +61,8 @@ export default function JsonFormatterPage() {
   const [copied, setCopied] = useState(false);
   const [viewLayout, setViewLayout] = useState<ViewLayout>('split');
   const [userToggledLayout, setUserToggledLayout] = useState(false);
+  const [showDownloadDialog, setShowDownloadDialog] = useState(false);
+  const [downloadFilename, setDownloadFilename] = useState('');
 
   const handleAction = useCallback(() => {
     if (!input.trim()) {
@@ -132,6 +140,38 @@ export default function JsonFormatterPage() {
     } catch (err) {
       console.error('Failed to copy:', err);
     }
+  };
+
+  const triggerDownload = (filename: string) => {
+    const normalized = normalizeJsonFilename(filename);
+    downloadTextFile(output, normalized, 'application/json;charset=utf-8');
+    toast.success(`Downloaded ${normalized}`);
+  };
+
+  const handleDownloadClick = () => {
+    if (!output) return;
+    let parsed: unknown = outputJson;
+    if (parsed === null) {
+      try {
+        parsed = JSON.parse(output);
+      } catch {
+        parsed = null;
+      }
+    }
+    const invoiceFilename = extractInvoiceFilename(parsed);
+    if (invoiceFilename) {
+      triggerDownload(invoiceFilename);
+      return;
+    }
+    setDownloadFilename(generateTimestampFilename());
+    setShowDownloadDialog(true);
+  };
+
+  const handleConfirmDownload = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!downloadFilename.trim() || !output) return;
+    triggerDownload(downloadFilename);
+    setShowDownloadDialog(false);
   };
 
   const handleLayoutChange = (newLayout: ViewLayout) => {
@@ -422,6 +462,17 @@ export default function JsonFormatterPage() {
                     <span>{copied ? 'Copied' : 'Copy'}</span>
                   </button>
 
+                  <button
+                    type="button"
+                    onClick={handleDownloadClick}
+                    disabled={!output}
+                    className="btn btn-secondary btn-sm"
+                    title="Download JSON file"
+                  >
+                    <Download size={12} />
+                    <span>Download</span>
+                  </button>
+
                   {/* Clear button in Full Width toolbar */}
                   {viewLayout === 'full' && (
                     <button
@@ -473,6 +524,82 @@ export default function JsonFormatterPage() {
           )}
         </div>
       </main>
+
+      {showDownloadDialog && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setShowDownloadDialog(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setShowDownloadDialog(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="download-dialog-title"
+            className="w-full max-w-md rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-xl p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-3">
+              <h2
+                id="download-dialog-title"
+                className="text-sm font-semibold text-neutral-900 dark:text-neutral-100"
+              >
+                Download JSON File
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowDownloadDialog(false)}
+                className="p-1 rounded-md text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                aria-label="Close dialog"
+              >
+                <X size={15} />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmDownload} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="json-download-filename"
+                  className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1.5"
+                >
+                  File name
+                </label>
+                <input
+                  id="json-download-filename"
+                  type="text"
+                  autoFocus
+                  value={downloadFilename}
+                  onChange={(e) => setDownloadFilename(e.target.value)}
+                  placeholder="data.json"
+                  className="w-full px-3 py-2 text-xs font-mono rounded-lg border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-neutral-400 dark:focus:ring-neutral-600"
+                />
+                <p className="mt-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+                  No <code>refundInvoiceNo</code> or <code>invoiceNo</code> found on the first array element. Enter a file name or keep the generated timestamp.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowDownloadDialog(false)}
+                  className="btn btn-secondary btn-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={!downloadFilename.trim()}
+                  className="btn btn-primary btn-sm"
+                >
+                  <Download size={12} />
+                  <span>Download</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -4,6 +4,9 @@ import {
   minifyJSON,
   cleanAndParseJsonString,
   unwrapNestedStrings,
+  normalizeJsonFilename,
+  generateTimestampFilename,
+  extractInvoiceFilename,
 } from '../lib/jsonFormatter';
 
 describe('jsonFormatter utility', () => {
@@ -161,6 +164,55 @@ describe('jsonFormatter utility', () => {
       const result = minifyJSON(input, true);
       expect(result.success).toBe(true);
       expect(result.formatted).toBe('{"data":{"a":1}}');
+    });
+  });
+
+  describe('normalizeJsonFilename', () => {
+    it('appends .json when missing and preserves existing .json extension', () => {
+      expect(normalizeJsonFilename('INV-100')).toBe('INV-100.json');
+      expect(normalizeJsonFilename('INV-100.json')).toBe('INV-100.json');
+      expect(normalizeJsonFilename('INV-100.JSON')).toBe('INV-100.JSON');
+    });
+
+    it('sanitizes unsafe path characters and falls back on empty input', () => {
+      expect(normalizeJsonFilename('inv/2026:01')).toBe('inv-2026-01.json');
+      expect(normalizeJsonFilename('   ')).toBe('data.json');
+    });
+  });
+
+  describe('generateTimestampFilename', () => {
+    it('formats a timestamped .json filename', () => {
+      const date = new Date(2026, 11, 1, 9, 5, 7);
+      expect(generateTimestampFilename(date)).toBe('json-20261201-090507.json');
+    });
+  });
+
+  describe('extractInvoiceFilename', () => {
+    it('prioritizes refundInvoiceNo over invoiceNo on the 0th array element', () => {
+      expect(
+        extractInvoiceFilename([{ invoiceNo: 'INV-1', refundInvoiceNo: 'RFD-1' }])
+      ).toBe('RFD-1.json');
+      expect(
+        extractInvoiceFilename([{ invoiceNo: 'INV-1', refundInvoiceNo: '   ' }])
+      ).toBe('INV-1.json');
+      expect(
+        extractInvoiceFilename([{ refundInvoiceNo: 555 }])
+      ).toBe('555.json');
+    });
+
+    it('returns normalized invoiceNo when json is an array with 0th element invoiceNo', () => {
+      expect(extractInvoiceFilename([{ invoiceNo: 'INV-2026-001' }])).toBe('INV-2026-001.json');
+      expect(extractInvoiceFilename([{ invoiceNo: 98765 }, { invoiceNo: 11111 }])).toBe('98765.json');
+    });
+
+    it('returns null when json is not an array, empty, or 0th element lacks invoiceNo', () => {
+      expect(extractInvoiceFilename({ invoiceNo: 'INV-1' })).toBeNull();
+      expect(extractInvoiceFilename([])).toBeNull();
+      expect(extractInvoiceFilename([null])).toBeNull();
+      expect(extractInvoiceFilename([['nested']])).toBeNull();
+      expect(extractInvoiceFilename([{ id: 1 }, { invoiceNo: 'INV-2' }])).toBeNull();
+      expect(extractInvoiceFilename([{ invoiceNo: '   ' }])).toBeNull();
+      expect(extractInvoiceFilename([{ invoiceNo: null }])).toBeNull();
     });
   });
 });

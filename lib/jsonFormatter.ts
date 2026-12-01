@@ -267,3 +267,61 @@ export function escapeJSON(input: string): FormatterResult {
     };
   }
 }
+
+const UNSAFE_FILENAME_CHARS = /[\\/:*?"<>|]/g;
+
+/**
+ * Sanitizes a filename and ensures it ends with a `.json` extension.
+ */
+export function normalizeJsonFilename(name: string): string {
+  const sanitized = name.trim().replace(UNSAFE_FILENAME_CHARS, '-');
+  if (!sanitized) return 'data.json';
+  return sanitized.toLowerCase().endsWith('.json') ? sanitized : `${sanitized}.json`;
+}
+
+/**
+ * Generates a timestamped `.json` filename (e.g. `json-20261201-112042.json`).
+ */
+export function generateTimestampFilename(date: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const y = date.getFullYear();
+  const m = pad(date.getMonth() + 1);
+  const d = pad(date.getDate());
+  const hh = pad(date.getHours());
+  const mm = pad(date.getMinutes());
+  const ss = pad(date.getSeconds());
+  return `json-${y}${m}${d}-${hh}${mm}${ss}.json`;
+}
+
+function formatFilenameField(value: unknown): string | null {
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed ? normalizeJsonFilename(trimmed) : null;
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return normalizeJsonFilename(String(value));
+  }
+  return null;
+}
+
+/**
+ * Checks if `json` is an array whose 0th element is an object with a non-empty
+ * `refundInvoiceNo` (higher priority) or `invoiceNo` property.
+ * Returns the normalized `.json` filename if present, or `null` otherwise.
+ */
+export function extractInvoiceFilename(json: unknown): string | null {
+  if (!Array.isArray(json) || json.length === 0) {
+    return null;
+  }
+
+  const first = json[0];
+  if (first === null || typeof first !== 'object' || Array.isArray(first)) {
+    return null;
+  }
+
+  const record = first as Record<string, unknown>;
+  return (
+    formatFilenameField(record.refundInvoiceNo) ??
+    formatFilenameField(record.invoiceNo)
+  );
+}

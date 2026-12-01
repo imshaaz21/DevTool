@@ -29,9 +29,13 @@ export function useCopyFeedback(timeout = 1800) {
   return { copiedKey, handleCopy };
 }
 
-/** Triggers a plain-text file download via a blob object URL. */
-export function downloadTextFile(content: string, filename: string): void {
-  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+/** Triggers a text file download via a blob object URL. */
+export function downloadTextFile(
+  content: string,
+  filename: string,
+  mimeType = 'text/plain;charset=utf-8'
+): void {
+  const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

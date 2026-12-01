@@ -2,6 +2,11 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import JsonFormatterPage from '@/app/json-formatter/page';
 import { SidebarProvider } from '@/components/SidebarContext';
+import { downloadTextFile } from '@/lib/clipboard';
+
+jest.mock('@/lib/clipboard', () => ({
+  downloadTextFile: jest.fn(),
+}));
 
 // Mock next/navigation
 jest.mock('next/navigation', () => ({
@@ -142,5 +147,107 @@ describe('JsonFormatterPage', () => {
       expect(screen.getByText('Input JSON')).toBeInTheDocument();
       expect(screen.getByText('Waiting for valid JSON input...')).toBeInTheDocument();
     });
+  });
+
+  it('downloads immediately using jsonarray[0].invoiceNo without showing a dialog', async () => {
+    const mockDownload = downloadTextFile as jest.Mock;
+    mockDownload.mockClear();
+
+    render(
+      <SidebarProvider>
+        <JsonFormatterPage />
+      </SidebarProvider>
+    );
+
+    const textarea = screen.getByPlaceholderText(/Paste or type raw/i);
+    fireEvent.change(textarea, {
+      target: { value: '[{"invoiceNo":"INV-2026-99","amount":100}]' },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('json-editor-mock')).toBeInTheDocument();
+    });
+
+    const downloadBtn = screen.getByRole('button', { name: /download/i });
+    fireEvent.click(downloadBtn);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(mockDownload).toHaveBeenCalledTimes(1);
+    expect(mockDownload).toHaveBeenCalledWith(
+      expect.stringContaining('"invoiceNo": "INV-2026-99"'),
+      'INV-2026-99.json',
+      'application/json;charset=utf-8'
+    );
+  });
+
+  it('prioritizes jsonarray[0].refundInvoiceNo over invoiceNo when both exist', async () => {
+    const mockDownload = downloadTextFile as jest.Mock;
+    mockDownload.mockClear();
+
+    render(
+      <SidebarProvider>
+        <JsonFormatterPage />
+      </SidebarProvider>
+    );
+
+    const textarea = screen.getByPlaceholderText(/Paste or type raw/i);
+    fireEvent.change(textarea, {
+      target: { value: '[{"invoiceNo":"INV-2026-99","refundInvoiceNo":"RFD-2026-01"}]' },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('json-editor-mock')).toBeInTheDocument();
+    });
+
+    const downloadBtn = screen.getByRole('button', { name: /download/i });
+    fireEvent.click(downloadBtn);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(mockDownload).toHaveBeenCalledTimes(1);
+    expect(mockDownload).toHaveBeenCalledWith(
+      expect.stringContaining('"refundInvoiceNo": "RFD-2026-01"'),
+      'RFD-2026-01.json',
+      'application/json;charset=utf-8'
+    );
+  });
+
+  it('opens filename dialog with auto-generated timestamp when invoiceNo is not on array[0]', async () => {
+    const mockDownload = downloadTextFile as jest.Mock;
+    mockDownload.mockClear();
+
+    render(
+      <SidebarProvider>
+        <JsonFormatterPage />
+      </SidebarProvider>
+    );
+
+    const sampleBtn = screen.getByText('Sample Inner JSON');
+    fireEvent.click(sampleBtn);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('json-editor-mock')).toBeInTheDocument();
+    });
+
+    const downloadBtn = screen.getByRole('button', { name: /download/i });
+    fireEvent.click(downloadBtn);
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toBeInTheDocument();
+
+    const filenameInput = screen.getByLabelText(/file name/i) as HTMLInputElement;
+    expect(filenameInput.value).toMatch(/^json-\d{8}-\d{6}\.json$/);
+
+    fireEvent.change(filenameInput, { target: { value: 'custom-export' } });
+
+    const confirmBtn = screen.getAllByRole('button', { name: /download/i }).pop()!;
+    fireEvent.click(confirmBtn);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(mockDownload).toHaveBeenCalledTimes(1);
+    expect(mockDownload).toHaveBeenCalledWith(
+      expect.any(String),
+      'custom-export.json',
+      'application/json;charset=utf-8'
+    );
   });
 });
