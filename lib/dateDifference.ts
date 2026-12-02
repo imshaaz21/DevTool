@@ -248,3 +248,33 @@ export function calculateDateDifference(
     summary,
   };
 }
+
+const MAX_SHIFT_DAYS = 365_000;
+
+/**
+ * Shifts a formatted date string by `deltaDays` (negative for past, positive for future)
+ * using UTC calendar arithmetic and returns the resulting date in the same format.
+ * Returns null if the input date is invalid or the offset is out of range.
+ */
+export function shiftDateByDays(
+  baseRaw: string,
+  deltaDays: number,
+  format: DateFormatOption = 'YYYY-MM-DD'
+): string | null {
+  if (!Number.isInteger(deltaDays) || Math.abs(deltaDays) > MAX_SHIFT_DAYS) {
+    return null;
+  }
+
+  const baseIso = parseDateWithFormat(baseRaw, format);
+  if (!baseIso) return null;
+
+  const baseUtc = parseDateOnly(baseIso);
+  if (!baseUtc) return null;
+
+  baseUtc.setUTCDate(baseUtc.getUTCDate() + deltaDays);
+  const year = baseUtc.getUTCFullYear();
+  if (year < 1 || year > 9999) return null;
+
+  const shiftedIso = `${String(year).padStart(4, '0')}-${String(baseUtc.getUTCMonth() + 1).padStart(2, '0')}-${String(baseUtc.getUTCDate()).padStart(2, '0')}`;
+  return formatIsoDate(shiftedIso, format);
+}

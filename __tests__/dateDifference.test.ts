@@ -4,6 +4,7 @@ import {
   formatIsoDate,
   parseDateOnly,
   parseDateWithFormat,
+  shiftDateByDays,
 } from '../lib/dateDifference';
 
 describe('formatDateInput and formatIsoDate', () => {
@@ -177,5 +178,22 @@ describe('calculateDateDifference', () => {
     expect(yearBoundary.months).toBe(1);
     expect(yearBoundary.days).toBe(16);
     expect(yearBoundary.totalDays).toBe(46);
+  });
+});
+
+describe('shiftDateByDays', () => {
+  it('shifts dates backward and forward across month and leap-year boundaries', () => {
+    expect(shiftDateByDays('02/12/2026', -30, 'DD/MM/YYYY')).toBe('02/11/2026');
+    expect(shiftDateByDays('02/12/2026', 45, 'DD/MM/YYYY')).toBe('16/01/2027');
+    expect(shiftDateByDays('03/01/2024', -1, 'MM/DD/YYYY')).toBe('02/29/2024');
+    expect(shiftDateByDays('2026-01-01', -1, 'YYYY-MM-DD')).toBe('2025-12-31');
+    expect(shiftDateByDays('2026-12-02', 0, 'YYYY-MM-DD')).toBe('2026-12-02');
+  });
+
+  it('returns null for invalid dates, non-integer offsets, or out-of-range offsets', () => {
+    expect(shiftDateByDays('invalid', -10, 'DD/MM/YYYY')).toBeNull();
+    expect(shiftDateByDays('02/12/2026', 1.5, 'DD/MM/YYYY')).toBeNull();
+    expect(shiftDateByDays('02/12/2026', Number.NaN, 'DD/MM/YYYY')).toBeNull();
+    expect(shiftDateByDays('02/12/2026', 500_000, 'DD/MM/YYYY')).toBeNull();
   });
 });

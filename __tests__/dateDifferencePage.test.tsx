@@ -147,4 +147,33 @@ describe('DateDifferencePage', () => {
     await user.click(screen.getByTitle('Copy Total days'));
     expect(writeText).toHaveBeenCalledWith('0');
   });
+
+  it('calculates a target date from custom days ago and days ahead', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    const targetInput = screen.getByLabelText(/^Target date/i) as HTMLInputElement;
+    const referenceInput = screen.getByLabelText(/^Reference date/i) as HTMLInputElement;
+    const customInput = screen.getByLabelText(/Custom days from reference/i) as HTMLInputElement;
+    const daysAgoBtn = screen.getByRole('button', { name: 'Days ago' });
+    const daysAheadBtn = screen.getByRole('button', { name: 'Days ahead' });
+
+    expect(daysAgoBtn).toBeDisabled();
+    expect(daysAheadBtn).toBeDisabled();
+
+    fireEvent.change(referenceInput, { target: { value: '02/12/2026' } });
+    fireEvent.change(customInput, { target: { value: '30' } });
+
+    expect(daysAgoBtn).toBeEnabled();
+    await user.click(daysAgoBtn);
+    expect(targetInput.value).toBe('02/11/2026');
+    expect(screen.getByText('Past')).toBeInTheDocument();
+    expect(screen.getByText('30')).toBeInTheDocument();
+
+    fireEvent.change(customInput, { target: { value: '45' } });
+    await user.click(daysAheadBtn);
+    expect(targetInput.value).toBe('16/01/2027');
+    expect(screen.getByText('Future')).toBeInTheDocument();
+    expect(screen.getByText('45')).toBeInTheDocument();
+  });
 });

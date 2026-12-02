@@ -20,6 +20,7 @@ import {
   formatDateInput,
   formatIsoDate,
   parseDateWithFormat,
+  shiftDateByDays,
   type DateFormatOption,
 } from '@/lib/dateDifference';
 
@@ -47,6 +48,7 @@ export default function DateDifferencePage() {
   const todayDefault = useMemo(() => formatDateInput(new Date(), 'DD/MM/YYYY'), []);
   const [targetDate, setTargetDate] = useState(todayDefault);
   const [referenceDate, setReferenceDate] = useState(todayDefault);
+  const [customDays, setCustomDays] = useState('');
 
   const result = useMemo(
     () => calculateDateDifference(targetDate, referenceDate, dateFormat),
@@ -71,6 +73,30 @@ export default function DateDifferencePage() {
     const current = formatDateInput(new Date(), dateFormat);
     setTargetDate(current);
     setReferenceDate(current);
+    setCustomDays('');
+  };
+
+  const parsedCustomDays =
+    customDays.trim() === '' ? null : Number(customDays.trim());
+  const isCustomDaysValid =
+    parsedCustomDays !== null &&
+    Number.isInteger(parsedCustomDays) &&
+    parsedCustomDays >= 0 &&
+    parsedCustomDays <= 365_000;
+
+  const handleApplyCustomOffset = (direction: 'past' | 'future') => {
+    if (!isCustomDaysValid || parsedCustomDays === null) return;
+    const baseRef = parseDateWithFormat(referenceDate, dateFormat)
+      ? referenceDate
+      : formatDateInput(new Date(), dateFormat);
+    if (baseRef !== referenceDate) {
+      setReferenceDate(baseRef);
+    }
+    const delta = direction === 'past' ? -parsedCustomDays : parsedCustomDays;
+    const shifted = shiftDateByDays(baseRef, delta, dateFormat);
+    if (shifted) {
+      setTargetDate(shifted);
+    }
   };
 
   const targetPickerValue = parseDateWithFormat(targetDate, dateFormat) ?? '';
@@ -242,6 +268,48 @@ export default function DateDifferencePage() {
                     {preset.label}
                   </button>
                 ))}
+              </div>
+
+              {/* Custom days offset from reference date */}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <label
+                  htmlFor="custom-days-offset"
+                  className="text-[11px] text-neutral-500 dark:text-neutral-400"
+                >
+                  Custom days from reference:
+                </label>
+                <input
+                  id="custom-days-offset"
+                  type="number"
+                  min={0}
+                  max={365000}
+                  step={1}
+                  value={customDays}
+                  placeholder="e.g. 45"
+                  onChange={(event) => setCustomDays(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && isCustomDaysValid) {
+                      handleApplyCustomOffset('past');
+                    }
+                  }}
+                  className="w-24 px-2.5 py-1 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-neutral-900/10 dark:focus:ring-neutral-100/10 placeholder:text-neutral-400 dark:placeholder:text-neutral-600"
+                />
+                <button
+                  type="button"
+                  disabled={!isCustomDaysValid}
+                  onClick={() => handleApplyCustomOffset('past')}
+                  className="px-2.5 py-1 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-[11px] font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  Days ago
+                </button>
+                <button
+                  type="button"
+                  disabled={!isCustomDaysValid}
+                  onClick={() => handleApplyCustomOffset('future')}
+                  className="px-2.5 py-1 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-[11px] font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  Days ahead
+                </button>
               </div>
 
               {!result.valid && (
