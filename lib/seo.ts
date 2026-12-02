@@ -539,6 +539,23 @@ export const TOOLS_SEO: Record<string, ToolSeoInfo> = {
     priority: 0.8,
     changeFrequency: 'weekly',
   },
+  '/date-difference': {
+    path: '/date-difference',
+    title: 'Date Difference Calculator - Years, Months & Days',
+    description:
+      'Calculate how many years, months, weeks, and days ago or ahead any past or future date is from today or a custom reference date.',
+    keywords: [
+      'date difference calculator',
+      'days ago calculator',
+      'days between dates',
+      'years months days calculator',
+      'date duration',
+      'how many days ago',
+      'days until date',
+    ],
+    priority: 0.8,
+    changeFrequency: 'weekly',
+  },
   '/env-parser': {
     path: '/env-parser',
     title: '.env File Parser & Converter',

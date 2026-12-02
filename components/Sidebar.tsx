@@ -43,6 +43,7 @@ import {
   Braces,
   FileKey,
   BadgeCheck,
+  CalendarDays,
 } from 'lucide-react';
 
 interface NavItem {
@@ -103,6 +104,7 @@ export function Sidebar() {
     { name: 'Regex Tester', path: '/regex-tester', icon: Regex },
     { name: 'Cron Explainer', path: '/cron-explainer', icon: Timer },
     { name: 'Epoch Converter', path: '/epoch-converter', icon: Clock },
+    { name: 'Date Difference', path: '/date-difference', icon: CalendarDays },
     { name: 'Case Converter', path: '/case-converter', icon: CaseSensitive },
     { name: 'SQL Date Filter', path: '/sql-date-filter', icon: CalendarRange },
     { name: 'Color Inspector', path: '/color-inspector', icon: Palette },

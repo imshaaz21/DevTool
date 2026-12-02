@@ -4,6 +4,7 @@ import { Inter } from 'next/font/google';
 import { Providers } from './providers';
 import { Analytics } from '@/components/Analytics';
 import { ConsentBanner } from '@/components/ConsentBanner';
+import { WhatsNewBanner } from '@/components/WhatsNewBanner';
 import { SITE_CONFIG, getJsonLdWebsite, getJsonLdWebApplication } from '@/lib/seo';
 
 const inter = Inter({ subsets: ['latin'] });
@@ -114,6 +115,7 @@ export default function RootLayout({
         <Providers>
           {children}
           <ConsentBanner />
+          <WhatsNewBanner />
           <Analytics />
         </Providers>
       </body>

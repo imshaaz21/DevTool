@@ -41,6 +41,7 @@ import {
   Braces,
   FileKey,
   BadgeCheck,
+  CalendarDays,
 } from 'lucide-react';
 
 interface Tool {
@@ -270,6 +271,14 @@ const TOOLS: Tool[] = [
     category: 'Utilities',
     icon: Clock,
     tags: ['epoch', 'unix timestamp', 'time', 'date', 'milliseconds', 'convert', 'iso 8601']
+  },
+  {
+    title: 'Date Difference',
+    desc: 'Calculate how many years, months, weeks, and days ago or ahead a date is from today or any reference date.',
+    href: '/date-difference',
+    category: 'Utilities',
+    icon: CalendarDays,
+    tags: ['date', 'difference', 'days ago', 'months ago', 'years ago', 'duration', 'calendar', 'future']
   },
   {
     title: '.env Parser',
