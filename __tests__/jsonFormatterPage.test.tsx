@@ -20,8 +20,34 @@ jest.mock('next/navigation', () => ({
 
 // Mock JsonEditorComponent dynamic import
 jest.mock('@/components/JsonEditorComponent', () => ({
-  JsonEditorComponent: ({ json }: { json: any }) => (
-    <div data-testid="json-editor-mock">{JSON.stringify(json)}</div>
+  JsonEditorComponent: ({
+    json,
+    onChange,
+    onValidationChange,
+    readOnly,
+  }: {
+    json: any;
+    onChange: (updated: any) => void;
+    onValidationChange?: (isValid: boolean) => void;
+    readOnly?: boolean;
+  }) => (
+    <div data-testid="json-editor-mock" data-readonly={String(Boolean(readOnly))}>
+      <span>{JSON.stringify(json)}</span>
+      <button
+        type="button"
+        data-testid="mock-editor-edit"
+        onClick={() => onChange({ ...json, edited: true })}
+      >
+        Mock Edit
+      </button>
+      <button
+        type="button"
+        data-testid="mock-editor-invalid"
+        onClick={() => onValidationChange?.(false)}
+      >
+        Mock Invalid
+      </button>
+    </div>
   ),
 }));
 
@@ -249,5 +275,185 @@ describe('JsonFormatterPage', () => {
       'custom-export.json',
       'application/json;charset=utf-8'
     );
+  });
+
+  it('copies the edited JSON when the output editor is modified in full view', async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    render(
+      <SidebarProvider>
+        <JsonFormatterPage />
+      </SidebarProvider>
+    );
+
+    const textarea = screen.getByPlaceholderText(/Paste or type raw/i);
+    fireEvent.change(textarea, { target: { value: '{"name":"alice"}' } });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('json-editor-mock')).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('json-editor-mock')).toHaveAttribute('data-readonly', 'false');
+
+    fireEvent.click(screen.getByTestId('mock-editor-edit'));
+    fireEvent.click(screen.getByRole('button', { name: /copy/i }));
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(
+        JSON.stringify({ name: 'alice', edited: true }, null, 2)
+      );
+    });
+  });
+
+  it('preserves editor edits when switching from Format to Minify and copying', async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    render(
+      <SidebarProvider>
+        <JsonFormatterPage />
+      </SidebarProvider>
+    );
+
+    const textarea = screen.getByPlaceholderText(/Paste or type raw/i);
+    fireEvent.change(textarea, { target: { value: '{"name":"alice"}' } });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('json-editor-mock')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('mock-editor-edit'));
+    fireEvent.click(screen.getByRole('button', { name: 'Minify' }));
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('json-editor-mock')).not.toBeInTheDocument();
+      expect(screen.getByText('{"name":"alice","edited":true}')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /copy/i }));
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith('{"name":"alice","edited":true}');
+    });
+  });
+
+  it('blocks copying stale JSON when the editor has invalid syntax mid-edit', async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    render(
+      <SidebarProvider>
+        <JsonFormatterPage />
+      </SidebarProvider>
+    );
+
+    const textarea = screen.getByPlaceholderText(/Paste or type raw/i);
+    fireEvent.change(textarea, { target: { value: '{"name":"alice"}' } });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('json-editor-mock')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('mock-editor-invalid'));
+    fireEvent.click(screen.getByRole('button', { name: /copy/i }));
+
+    expect(writeText).not.toHaveBeenCalled();
+
+    // Fixing the JSON restores copy functionality with the updated value
+    fireEvent.click(screen.getByTestId('mock-editor-edit'));
+    fireEvent.click(screen.getByRole('button', { name: /copy/i }));
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(
+        JSON.stringify({ name: 'alice', edited: true }, null, 2)
+      );
+    });
+  });
+
+  it('blocks downloading stale JSON when the editor has invalid syntax mid-edit', async () => {
+    const mockDownload = downloadTextFile as jest.Mock;
+    mockDownload.mockClear();
+
+    render(
+      <SidebarProvider>
+        <JsonFormatterPage />
+      </SidebarProvider>
+    );
+
+    const textarea = screen.getByPlaceholderText(/Paste or type raw/i);
+    fireEvent.change(textarea, { target: { value: '{"name":"alice"}' } });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('json-editor-mock')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('mock-editor-invalid'));
+    fireEvent.click(screen.getByRole('button', { name: /download/i }));
+
+    expect(mockDownload).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows error banner on invalid raw JSON and resets when input is emptied', async () => {
+    render(
+      <SidebarProvider>
+        <JsonFormatterPage />
+      </SidebarProvider>
+    );
+
+    const textarea = screen.getByPlaceholderText(/Paste or type raw/i);
+    fireEvent.change(textarea, { target: { value: '{invalid json' } });
+
+    await waitFor(() => {
+      expect(screen.getByText(/Input JSON/i)).toBeInTheDocument();
+      expect(screen.getByText(/Waiting for valid JSON input/i)).toBeInTheDocument();
+    });
+
+    // Emptying the input clears the error state
+    fireEvent.change(textarea, { target: { value: '   ' } });
+
+    await waitFor(() => {
+      expect(screen.getByText(/Waiting for valid JSON input/i)).toBeInTheDocument();
+    });
+  });
+
+  it('supports Stringified mode, manual execution when Auto is off, and closing download dialog with Escape', async () => {
+    render(
+      <SidebarProvider>
+        <JsonFormatterPage />
+      </SidebarProvider>
+    );
+
+    // Toggle Auto off
+    fireEvent.click(screen.getByRole('switch', { name: /auto/i }));
+
+    // Switch to Stringified (parse) mode and enter stringified JSON
+    fireEvent.click(screen.getByRole('button', { name: 'Stringified' }));
+    const textarea = screen.getByPlaceholderText(/Paste or type raw/i);
+    fireEvent.change(textarea, { target: { value: '"{\\"hello\\":\\"world\\"}"' } });
+
+    // Click manual action button
+    fireEvent.click(screen.getByRole('button', { name: 'Unescape & Parse' }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('json-editor-mock').textContent).toContain('"hello":"world"');
+    });
+
+    // Open download dialog and close with Escape
+    fireEvent.click(screen.getByRole('button', { name: /download/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    fireEvent.keyDown(screen.getByRole('dialog').parentElement!, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { toast } from 'react-hot-toast';
 import { Sidebar } from '@/components/Sidebar';
@@ -63,12 +63,16 @@ export default function JsonFormatterPage() {
   const [userToggledLayout, setUserToggledLayout] = useState(false);
   const [showDownloadDialog, setShowDownloadDialog] = useState(false);
   const [downloadFilename, setDownloadFilename] = useState('');
+  const [editorHasError, setEditorHasError] = useState(false);
+  const skipNextAutoFormatRef = useRef(false);
+  const prevActionInputsRef = useRef({ mode, unwrapInner });
 
   const handleAction = useCallback(() => {
     if (!input.trim()) {
       setOutput('');
       setOutputJson(null);
       setError('');
+      setEditorHasError(false);
       setIterations(undefined);
       setUnwrappedCount(0);
       setViewLayout('split');
@@ -77,6 +81,7 @@ export default function JsonFormatterPage() {
     }
 
     setError('');
+    setEditorHasError(false);
     setIterations(undefined);
     setUnwrappedCount(0);
 
@@ -124,6 +129,17 @@ export default function JsonFormatterPage() {
   }, [input, mode, indentSize, unwrapInner, userToggledLayout]);
 
   useEffect(() => {
+    const modeOrUnwrapChanged =
+      prevActionInputsRef.current.mode !== mode ||
+      prevActionInputsRef.current.unwrapInner !== unwrapInner;
+    prevActionInputsRef.current = { mode, unwrapInner };
+
+    if (skipNextAutoFormatRef.current) {
+      skipNextAutoFormatRef.current = false;
+      // Still re-run if mode or unwrapInner changed in the same cycle (e.g. Format -> Minify right after editing)
+      if (!modeOrUnwrapChanged) return;
+    }
+
     if (!isAutoFormat) return;
     const timer = setTimeout(() => {
       handleAction();
@@ -131,7 +147,29 @@ export default function JsonFormatterPage() {
     return () => clearTimeout(timer);
   }, [input, mode, isAutoFormat, unwrapInner, handleAction]);
 
+  const handleEditorChange = useCallback(
+    (updatedJson: unknown) => {
+      const formatted =
+        mode === 'minify'
+          ? JSON.stringify(updatedJson)
+          : JSON.stringify(updatedJson, null, indentSize);
+      setOutputJson(updatedJson);
+      setOutput(formatted);
+      setError('');
+      setEditorHasError(false);
+      // Sync input so mode switches (e.g. Format -> Minify) and Split view use the edited JSON,
+      // while skipping the redundant auto-format pass while typing.
+      skipNextAutoFormatRef.current = isAutoFormat;
+      setInput(formatted);
+    },
+    [mode, indentSize, isAutoFormat]
+  );
+
   const handleCopy = async () => {
+    if (editorHasError) {
+      toast.error('Fix invalid JSON in the editor before copying');
+      return;
+    }
     try {
       await navigator.clipboard.writeText(output);
       setCopied(true);
@@ -150,6 +188,10 @@ export default function JsonFormatterPage() {
 
   const handleDownloadClick = () => {
     if (!output) return;
+    if (editorHasError) {
+      toast.error('Fix invalid JSON in the editor before downloading');
+      return;
+    }
     let parsed: unknown = outputJson;
     if (parsed === null) {
       try {
@@ -180,10 +222,12 @@ export default function JsonFormatterPage() {
   };
 
   const handleClear = () => {
+    skipNextAutoFormatRef.current = false;
     setInput('');
     setOutput('');
     setOutputJson(null);
     setError('');
+    setEditorHasError(false);
     setIterations(undefined);
     setUnwrappedCount(0);
     setViewLayout('split');
@@ -493,10 +537,11 @@ export default function JsonFormatterPage() {
                   <div className="h-full p-1">
                     <JsonEditorComponent
                       json={outputJson}
-                      onChange={() => {}}
+                      onChange={handleEditorChange}
+                      onValidationChange={(isValid) => setEditorHasError(!isValid)}
                       mode={mode === 'format' ? editorMode : 'code'}
                       height="100%"
-                      readOnly={true}
+                      readOnly={false}
                     />
                   </div>
                 ) : output ? (
