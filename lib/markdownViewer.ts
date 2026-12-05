@@ -83,6 +83,58 @@ function sanitizeUrl(rawUrl: string): string {
 }
 
 /**
+ * Replaces inline $...$ math expressions with placeholders while skipping
+ * escaped \$ and currency amounts like $100.
+ */
+function extractInlineMath(input: string, mathPlaceholders: string[]): string {
+  let out = '';
+  let i = 0;
+
+  while (i < input.length) {
+    const openIdx = input.indexOf('$', i);
+    if (openIdx === -1) {
+      out += input.slice(i);
+      break;
+    }
+
+    // Skip escaped \$
+    if (openIdx > 0 && input[openIdx - 1] === '\\') {
+      out += input.slice(i, openIdx + 1);
+      i = openIdx + 1;
+      continue;
+    }
+
+    const nextCh = input[openIdx + 1];
+    if (!nextCh || nextCh === ' ' || nextCh === '\t' || nextCh === '\n' || nextCh === '$') {
+      out += input.slice(i, openIdx + 1);
+      i = openIdx + 1;
+      continue;
+    }
+
+    const closeIdx = input.indexOf('$', openIdx + 1);
+    if (closeIdx === -1) {
+      out += input.slice(i);
+      break;
+    }
+
+    const expr = input.slice(openIdx + 1, closeIdx);
+    const prevCh = expr[expr.length - 1];
+    if (expr.includes('\n') || prevCh === ' ' || prevCh === '\t' || /^\d[\d,.]*$/.test(expr)) {
+      out += input.slice(i, openIdx + 1);
+      i = openIdx + 1;
+      continue;
+    }
+
+    const idx = mathPlaceholders.length;
+    mathPlaceholders.push(`<span class="math-inline">$${escapeHtml(expr)}$</span>`);
+    out += input.slice(i, openIdx) + `%%DEVTOOLMATH${idx}%%`;
+    i = closeIdx + 1;
+  }
+
+  return out;
+}
+
+/**
  * Parses inline Markdown formatting (bold, italic, code, links, images, math, footnotes).
  */
 export function parseInlineMarkdown(text: string): string {
@@ -91,20 +143,12 @@ export function parseInlineMarkdown(text: string): string {
   let res = text.replace(/`([^`]+)`/g, (_, code: string) => {
     const idx = codePlaceholders.length;
     codePlaceholders.push(`<code>${code}</code>`);
-    return `@@DEVTOOL_CODE_${idx}@@`;
+    return `%%DEVTOOLCODE${idx}%%`;
   });
 
   // Protect inline math: $...$ (avoid matching currency like $100 or $50)
   const mathPlaceholders: string[] = [];
-  res = res.replace(/(^|[^\\])\$([^$\n]+)\$/g, (match, prefix: string, expr: string) => {
-    // Require non-whitespace at boundaries and skip pure numbers like $100
-    if (expr.startsWith(' ') || expr.endsWith(' ') || /^\d[\d,.]*$/.test(expr)) {
-      return match;
-    }
-    const idx = mathPlaceholders.length;
-    mathPlaceholders.push(`<span class="math-inline">$${escapeHtml(expr)}$</span>`);
-    return `${prefix}@@DEVTOOL_MATH_${idx}@@`;
-  });
+  res = extractInlineMath(res, mathPlaceholders);
 
   // Strip inline <script> tags if present in raw markdown
   res = res.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
@@ -138,8 +182,8 @@ export function parseInlineMarkdown(text: string): string {
   res = res.replace(/~~(.+?)~~/g, '<del>$1</del>');
 
   // Restore math and inline code placeholders
-  res = res.replace(/@@DEVTOOL_MATH_(\d+)@@/g, (_, i: string) => mathPlaceholders[Number(i)]);
-  res = res.replace(/@@DEVTOOL_CODE_(\d+)@@/g, (_, i: string) => codePlaceholders[Number(i)]);
+  res = res.replace(/%%DEVTOOLMATH(\d+)%%/g, (_, i: string) => mathPlaceholders[Number(i)]);
+  res = res.replace(/%%DEVTOOLCODE(\d+)%%/g, (_, i: string) => codePlaceholders[Number(i)]);
 
   return res;
 }
