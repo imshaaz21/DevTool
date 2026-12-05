@@ -79,16 +79,15 @@ export function MarkupViewer({ initialMode = 'html' }: MarkupViewerProps) {
   }, []);
 
   const handleToggleFullscreen = useCallback(() => {
-    setIsFullscreen((prev) => {
-      if (!prev) {
-        prevLayoutRef.current = layout;
-        setLayout('preview');
-        return true;
-      }
+    if (!isFullscreen) {
+      prevLayoutRef.current = layout;
+      setLayout('preview');
+      setIsFullscreen(true);
+    } else {
       setLayout(prevLayoutRef.current);
-      return false;
-    });
-  }, [layout]);
+      setIsFullscreen(false);
+    }
+  }, [isFullscreen, layout]);
 
   useEffect(() => {
     if (!isFullscreen) return;
@@ -288,6 +287,9 @@ flowchart LR
     }
   }, [viewportMode]);
 
+  const sidebarMarginClass = isCollapsed ? 'ml-20' : 'ml-64';
+  const mainMarginClass = isFullscreen ? 'ml-0' : sidebarMarginClass;
+
   return (
     <div
       className={
@@ -299,9 +301,7 @@ flowchart LR
       {!isFullscreen && <Sidebar />}
 
       <main
-        className={`flex-1 transition-[margin] duration-200 ease-in-out flex flex-col min-h-0 ${
-          isFullscreen ? 'ml-0' : isCollapsed ? 'ml-20' : 'ml-64'
-        }`}
+        className={`flex-1 transition-[margin] duration-200 ease-in-out flex flex-col min-h-0 ${mainMarginClass}`}
       >
         {!isFullscreen && (
           <PageHeader

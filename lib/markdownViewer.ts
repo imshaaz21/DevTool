@@ -68,7 +68,10 @@ export function getMarkdownStats(markdown: string): MarkdownDocumentStats {
  */
 function sanitizeUrl(rawUrl: string): string {
   const trimmed = rawUrl.trim();
-  const normalized = trimmed.replace(/[\u0000-\u001F\s]+/g, '').toLowerCase();
+  const normalized = Array.from(trimmed)
+    .filter((ch) => ch.charCodeAt(0) > 32)
+    .join('')
+    .toLowerCase();
   if (
     normalized.startsWith('javascript:') ||
     normalized.startsWith('vbscript:') ||
@@ -88,7 +91,7 @@ export function parseInlineMarkdown(text: string): string {
   let res = text.replace(/`([^`]+)`/g, (_, code: string) => {
     const idx = codePlaceholders.length;
     codePlaceholders.push(`<code>${code}</code>`);
-    return `\u0000CODE_${idx}\u0000`;
+    return `@@DEVTOOL_CODE_${idx}@@`;
   });
 
   // Protect inline math: $...$ (avoid matching currency like $100 or $50)
@@ -98,7 +101,7 @@ export function parseInlineMarkdown(text: string): string {
     if (/^\d[\d,.]*$/.test(expr)) return match;
     const idx = mathPlaceholders.length;
     mathPlaceholders.push(`<span class="math-inline">$${escapeHtml(expr)}$</span>`);
-    return `${prefix}\u0000MATH_${idx}\u0000`;
+    return `${prefix}@@DEVTOOL_MATH_${idx}@@`;
   });
 
   // Strip inline <script> tags if present in raw markdown
@@ -133,8 +136,8 @@ export function parseInlineMarkdown(text: string): string {
   res = res.replace(/~~(.+?)~~/g, '<del>$1</del>');
 
   // Restore math and inline code placeholders
-  res = res.replace(/\u0000MATH_(\d+)\u0000/g, (_, i: string) => mathPlaceholders[Number(i)]);
-  res = res.replace(/\u0000CODE_(\d+)\u0000/g, (_, i: string) => codePlaceholders[Number(i)]);
+  res = res.replace(/@@DEVTOOL_MATH_(\d+)@@/g, (_, i: string) => mathPlaceholders[Number(i)]);
+  res = res.replace(/@@DEVTOOL_CODE_(\d+)@@/g, (_, i: string) => codePlaceholders[Number(i)]);
 
   return res;
 }
