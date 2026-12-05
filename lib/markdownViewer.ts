@@ -96,9 +96,11 @@ export function parseInlineMarkdown(text: string): string {
 
   // Protect inline math: $...$ (avoid matching currency like $100 or $50)
   const mathPlaceholders: string[] = [];
-  res = res.replace(/(^|[^\\])\$([^\s$][^$\n]*?[^\s$]|[^\s$])\$/g, (match, prefix: string, expr: string) => {
-    // Skip pure numbers like $100
-    if (/^\d[\d,.]*$/.test(expr)) return match;
+  res = res.replace(/(^|[^\\])\$([^$\n]+)\$/g, (match, prefix: string, expr: string) => {
+    // Require non-whitespace at boundaries and skip pure numbers like $100
+    if (expr.startsWith(' ') || expr.endsWith(' ') || /^\d[\d,.]*$/.test(expr)) {
+      return match;
+    }
     const idx = mathPlaceholders.length;
     mathPlaceholders.push(`<span class="math-inline">$${escapeHtml(expr)}$</span>`);
     return `${prefix}@@DEVTOOL_MATH_${idx}@@`;
@@ -180,9 +182,13 @@ function extractFrontmatter(lines: string[]): { html: string; startIndex: number
   if (!hasKeyVal) return null;
 
   const rows = fmLines.map((line) => {
-    const match = line.match(/^([a-zA-Z0-9_-]+)\s*:\s*(.*)$/);
-    if (match) {
-      return `<div class="fm-row"><span class="fm-key">${escapeHtml(match[1])}</span><span class="fm-val">${escapeHtml(match[2])}</span></div>`;
+    const colonIdx = line.indexOf(':');
+    if (colonIdx > 0) {
+      const key = line.slice(0, colonIdx).trim();
+      if (/^[a-zA-Z0-9_-]+$/.test(key)) {
+        const val = line.slice(colonIdx + 1).trim();
+        return `<div class="fm-row"><span class="fm-key">${escapeHtml(key)}</span><span class="fm-val">${escapeHtml(val)}</span></div>`;
+      }
     }
     return `<div class="fm-row"><span class="fm-val">${escapeHtml(line.trim())}</span></div>`;
   });
@@ -230,9 +236,9 @@ export function markdownToHtml(markdown: string): string {
 
   function flushLists(targetIndent = -1) {
     while (listStack.length > 0) {
-      const top = listStack[listStack.length - 1];
-      if (targetIndent >= 0 && top.indent < targetIndent) break;
-      if (targetIndent >= 0 && top.indent === targetIndent) break;
+      const top = listStack.at(-1);
+      if (!top) break;
+      if (targetIndent >= 0 && top.indent <= targetIndent) break;
       listStack.pop();
       out.push(top.kind === 'ol' ? '</ol>' : '</ul>');
     }
@@ -327,13 +333,13 @@ export function markdownToHtml(markdown: string): string {
     const trimmed = rawLine.trim();
 
     // Fenced code block start/end (supports ``` and ```` and ~~~)
-    const fenceMatch = trimmed.match(/^(`{3,}|~{3,})(.*)$/);
-    if (fenceMatch) {
-      const marker = fenceMatch[1];
-      const rest = fenceMatch[2].trim();
+    const fencePrefixMatch = /^(`{3,}|~{3,})/.exec(trimmed);
+    if (fencePrefixMatch) {
+      const marker = fencePrefixMatch[1];
+      const rest = trimmed.slice(marker.length).trim();
 
       if (inCodeBlock) {
-        if (marker[0] === fenceChar && marker.length >= fenceLen && rest === '') {
+        if (marker.startsWith(fenceChar) && marker.length >= fenceLen && rest === '') {
           emitCodeBlock(codeLang, codeLines);
           inCodeBlock = false;
           codeLines = [];
@@ -405,13 +411,16 @@ export function markdownToHtml(markdown: string): string {
     }
 
     // Footnote definition: [^id]: text
-    const footnoteDef = trimmed.match(/^\[\^([^\]]+)\]:\s*(.+)$/);
-    if (footnoteDef) {
-      flushAllLists();
-      flushBlockquote();
-      flushTable();
-      footnotes.push({ id: footnoteDef[1], text: footnoteDef[2] });
-      continue;
+    const footnotePrefix = /^\[\^([^\]]+)\]:/.exec(trimmed);
+    if (footnotePrefix) {
+      const fnText = trimmed.slice(footnotePrefix[0].length).trim();
+      if (fnText) {
+        flushAllLists();
+        flushBlockquote();
+        flushTable();
+        footnotes.push({ id: footnotePrefix[1], text: fnText });
+        continue;
+      }
     }
 
     // Horizontal Rule: ---, ***, ___
@@ -481,12 +490,12 @@ export function markdownToHtml(markdown: string): string {
     const indent = indentMatch ? indentMatch[1].replace(/\t/g, '  ').length : 0;
 
     // Task list: - [ ] or - [x]
-    const taskMatch = trimmed.match(/^[-*+]\s+\[([ xX])\]\s+(.*)$/);
+    const taskMatch = /^[-*+]\s+\[([ xX])\]\s+(.*)$/.exec(trimmed);
     if (taskMatch) {
       flushLists(indent);
-      const top = listStack[listStack.length - 1];
-      if (!top || top.indent < indent || top.kind !== 'task-ul') {
-        if (top && top.indent === indent && top.kind !== 'task-ul') {
+      const top = listStack.at(-1);
+      if (top?.indent !== indent || top?.kind !== 'task-ul') {
+        if (top?.indent === indent && top?.kind !== 'task-ul') {
           listStack.pop();
           out.push(top.kind === 'ol' ? '</ol>' : '</ul>');
         }
@@ -502,12 +511,12 @@ export function markdownToHtml(markdown: string): string {
     }
 
     // Unordered list: -, *, +
-    const ulMatch = trimmed.match(/^[-*+]\s+(.*)$/);
+    const ulMatch = /^[-*+]\s+(.*)$/.exec(trimmed);
     if (ulMatch) {
       flushLists(indent);
-      const top = listStack[listStack.length - 1];
-      if (!top || top.indent < indent || top.kind !== 'ul') {
-        if (top && top.indent === indent && top.kind !== 'ul') {
+      const top = listStack.at(-1);
+      if (top?.indent !== indent || top?.kind !== 'ul') {
+        if (top?.indent === indent && top?.kind !== 'ul') {
           listStack.pop();
           out.push(top.kind === 'ol' ? '</ol>' : '</ul>');
         }
@@ -519,12 +528,12 @@ export function markdownToHtml(markdown: string): string {
     }
 
     // Ordered list: 1., 2., etc.
-    const olMatch = trimmed.match(/^\d+\.\s+(.*)$/);
+    const olMatch = /^\d+\.\s+(.*)$/.exec(trimmed);
     if (olMatch) {
       flushLists(indent);
-      const top = listStack[listStack.length - 1];
-      if (!top || top.indent < indent || top.kind !== 'ol') {
-        if (top && top.indent === indent && top.kind !== 'ol') {
+      const top = listStack.at(-1);
+      if (top?.indent !== indent || top?.kind !== 'ol') {
+        if (top?.indent === indent && top?.kind !== 'ol') {
           listStack.pop();
           out.push('</ul>');
         }
@@ -597,11 +606,19 @@ export function wrapMarkdownHtml(
       --warning-color: #d29922;
       --caution-color: #f85149;`;
 
-  const themeCss = explicitDark
-    ? `:root { ${darkVars} }`
-    : explicitLight
-    ? ''
-    : `@media (prefers-color-scheme: dark) { :root { ${darkVars} } }`;
+  let themeCss = `@media (prefers-color-scheme: dark) { :root { ${darkVars} } }`;
+  if (explicitDark) {
+    themeCss = `:root { ${darkVars} }`;
+  } else if (explicitLight) {
+    themeCss = '';
+  }
+
+  let isDarkExpr = "window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches";
+  if (explicitDark) {
+    isDarkExpr = 'true';
+  } else if (explicitLight) {
+    isDarkExpr = 'false';
+  }
 
   const katexHead = hasMath
     ? `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />`
@@ -627,7 +644,7 @@ export function wrapMarkdownHtml(
     }
   </script>
   <script type="module">
-    const isDark = ${explicitDark ? 'true' : explicitLight ? 'false' : "window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches"};
+    const isDark = ${isDarkExpr};
     async function renderMermaidDiagrams() {
       const nodes = document.querySelectorAll('.mermaid');
       if (!nodes.length) return;
