@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useMemo, useCallback, useRef } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { useTheme } from 'next-themes';
 import { toast } from 'react-hot-toast';
 import { Sidebar } from '@/components/Sidebar';
 import { useSidebar } from '@/components/SidebarContext';
@@ -37,6 +38,10 @@ import {
   Laptop,
   FileText,
   Table,
+  Maximize2,
+  Minimize2,
+  GitBranch,
+  Edit3,
 } from 'lucide-react';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { checkUpload, MARKUP_UPLOAD_RULE } from '@/lib/fileGuards';
@@ -51,6 +56,7 @@ export interface MarkupViewerProps {
 
 export function MarkupViewer({ initialMode = 'html' }: MarkupViewerProps) {
   const { isCollapsed } = useSidebar();
+  const { resolvedTheme } = useTheme();
 
   const [mode, setMode] = useState<MarkupMode>(initialMode);
   const [htmlContent, setHtmlContent] = useState<string>(LOREM_DUMMY_HTML);
@@ -59,24 +65,56 @@ export function MarkupViewer({ initialMode = 'html' }: MarkupViewerProps) {
   );
   const [viewportMode, setViewportMode] = useState<ViewportMode>('desktop');
   const [layout, setLayout] = useState<ViewLayout>('split');
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const prevLayoutRef = useRef<ViewLayout>('split');
   const [copied, setCopied] = useState(false);
   const [copiedHtml, setCopiedHtml] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const handleToggleFullscreen = useCallback(() => {
+    setIsFullscreen((prev) => {
+      if (!prev) {
+        prevLayoutRef.current = layout;
+        setLayout('preview');
+        return true;
+      }
+      setLayout(prevLayoutRef.current);
+      return false;
+    });
+  }, [layout]);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFullscreen(false);
+        setLayout(prevLayoutRef.current);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFullscreen]);
+
   // Statistics
   const htmlStats = useMemo(() => getHtmlStats(htmlContent), [htmlContent]);
   const markdownStats = useMemo(() => getMarkdownStats(markdownContent), [markdownContent]);
 
-  // Compiled output for preview sandbox
+  // Compiled output for preview sandbox (wait until mounted before reading resolvedTheme to avoid SSR hydration mismatch)
   const renderedContent = useMemo(() => {
     if (mode === 'html') {
       return htmlContent;
     }
     const bodyHtml = markdownToHtml(markdownContent);
-    return wrapMarkdownHtml(bodyHtml, { title: 'Markdown Preview' });
-  }, [mode, htmlContent, markdownContent]);
+    const darkMode = mounted && resolvedTheme ? resolvedTheme === 'dark' : undefined;
+    return wrapMarkdownHtml(bodyHtml, { title: 'Markdown Preview', darkMode });
+  }, [mode, htmlContent, markdownContent, mounted, resolvedTheme]);
 
   // Copy helper
   const handleCopy = useCallback(() => {
@@ -139,6 +177,20 @@ function example(): void {
 `;
     setMarkdownContent((prev) => prev.trim() + '\n' + codeSnippet);
     toast.success('Code block inserted');
+  }, []);
+
+  // Insert Markdown helper: Mermaid Diagram
+  const handleInsertMermaid = useCallback(() => {
+    const mermaidSnippet = `
+\`\`\`mermaid
+flowchart LR
+    A["Start"] --> B{"Valid?"}
+    B -->|Yes| C["Process"]
+    B -->|No| D["Handle Error"]
+\`\`\`
+`;
+    setMarkdownContent((prev) => prev.trim() + '\n' + mermaidSnippet);
+    toast.success('Mermaid diagram inserted');
   }, []);
 
   // Download file
@@ -214,6 +266,13 @@ function example(): void {
     }
   }, [mode]);
 
+  // Load Mermaid diagrams sample
+  const handleLoadDiagramsSample = useCallback(() => {
+    const diagramTpl = SAMPLE_MARKDOWN_TEMPLATES[2] ?? SAMPLE_MARKDOWN_TEMPLATES[0];
+    setMarkdownContent(diagramTpl.content);
+    toast.success('Mermaid diagrams sample loaded');
+  }, []);
+
   // Viewport widths
   const viewportWidthClass = useMemo(() => {
     switch (viewportMode) {
@@ -230,24 +289,31 @@ function example(): void {
   }, [viewportMode]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-neutral-50/50 dark:bg-[#070709] text-neutral-900 dark:text-neutral-100">
-      <Sidebar />
+    <div
+      className={
+        isFullscreen
+          ? 'fixed inset-0 z-50 flex flex-col bg-neutral-50 dark:bg-[#070709] text-neutral-900 dark:text-neutral-100 overflow-hidden'
+          : 'flex flex-col min-h-screen bg-neutral-50/50 dark:bg-[#070709] text-neutral-900 dark:text-neutral-100'
+      }
+    >
+      {!isFullscreen && <Sidebar />}
 
       <main
-        className={`flex-1 transition-[margin] duration-200 ease-in-out flex flex-col ${
-          isCollapsed ? 'ml-20' : 'ml-64'
+        className={`flex-1 transition-[margin] duration-200 ease-in-out flex flex-col min-h-0 ${
+          isFullscreen ? 'ml-0' : isCollapsed ? 'ml-20' : 'ml-64'
         }`}
       >
-        <PageHeader
-          icon={mode === 'html' ? Code2 : FileText}
-          title={mode === 'html' ? 'HTML Viewer & Sandbox' : 'Markdown Viewer & Preview'}
-          description={
-            mode === 'html'
-              ? 'Live preview HTML, test responsive viewports (Desktop, Tablet, Mobile), format or minify markup.'
-              : 'Live preview GitHub Flavored Markdown (GFM), test tables, task lists, code blocks, and export HTML.'
-          }
-          badge={mode === 'html' ? 'Live HTML Preview' : 'Live GFM Preview'}
-        >
+        {!isFullscreen && (
+          <PageHeader
+            icon={mode === 'html' ? Code2 : FileText}
+            title={mode === 'html' ? 'HTML Viewer & Sandbox' : 'Markdown Viewer & Preview'}
+            description={
+              mode === 'html'
+                ? 'Live preview HTML, test responsive viewports (Desktop, Tablet, Mobile), format or minify markup.'
+                : 'Live preview GitHub Flavored Markdown (GFM), Mermaid diagrams, callouts, tables, math, and export HTML.'
+            }
+            badge={mode === 'html' ? 'Live HTML Preview' : 'Live GFM + Mermaid'}
+          >
           {/* Mode Switcher Toggle */}
           <div className="flex items-center p-0.5 rounded-lg bg-neutral-200/80 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 text-xs font-medium mr-1">
             <button
@@ -286,6 +352,17 @@ function example(): void {
             <Sparkles size={13} />
             <span>{mode === 'html' ? 'Sample HTML' : 'Sample Markdown'}</span>
           </button>
+
+          {mode === 'markdown' && (
+            <button
+              onClick={handleLoadDiagramsSample}
+              className="btn btn-secondary btn-sm flex items-center gap-1.5 text-xs shrink-0"
+              title="Load sample Markdown with Mermaid diagrams"
+            >
+              <GitBranch size={13} />
+              <span>Diagrams Sample</span>
+            </button>
+          )}
 
           <button
             onClick={() => fileInputRef.current?.click()}
@@ -336,6 +413,7 @@ function example(): void {
             <span>Clear</span>
           </button>
         </PageHeader>
+        )}
 
         {/* Toolbar & Controls Bar */}
         <div className="border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c0f] px-6 py-2.5 flex flex-wrap items-center justify-between gap-4 select-none">
@@ -471,12 +549,26 @@ function example(): void {
               {copied ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
               <span>{copied ? 'Copied' : 'Copy'}</span>
             </button>
+
+            <button
+              type="button"
+              onClick={handleToggleFullscreen}
+              className={`flex items-center gap-1 text-xs py-1.5 px-2.5 rounded-lg border transition-colors ${
+                isFullscreen
+                  ? 'border-neutral-900 dark:border-neutral-100 bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900'
+                  : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+              }`}
+              title={isFullscreen ? 'Exit Full Screen (Esc)' : 'Enter Full Screen'}
+            >
+              {isFullscreen ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
+              <span>{isFullscreen ? 'Exit Full Screen' : 'Full Screen'}</span>
+            </button>
           </div>
         </div>
 
         {/* Main Content Area */}
-        <div className="flex-1 p-6 flex flex-col min-h-[580px]">
-          <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <div className={`flex-1 flex flex-col min-h-0 ${isFullscreen ? 'p-3' : 'p-6 min-h-[580px]'}`}>
+          <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch min-h-0">
             {/* Editor Pane (Hidden in 'preview' layout) */}
             {layout !== 'preview' && (
               <div
@@ -565,6 +657,14 @@ function example(): void {
                           <Code2 size={11} />
                           <span>Insert Code</span>
                         </button>
+                        <span>·</span>
+                        <button
+                          onClick={handleInsertMermaid}
+                          className="text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:underline flex items-center gap-1"
+                        >
+                          <GitBranch size={11} />
+                          <span>Insert Mermaid</span>
+                        </button>
                       </>
                     )}
                   </div>
@@ -597,6 +697,26 @@ function example(): void {
                   </div>
 
                   <div className="flex items-center gap-2 text-[11px] font-mono text-neutral-400">
+                    {layout === 'preview' && (
+                      <button
+                        type="button"
+                        onClick={() => setLayout('split')}
+                        className="flex items-center gap-1 px-2 py-0.5 rounded border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-700"
+                        title="Switch to Split View"
+                      >
+                        <Edit3 size={11} />
+                        <span>Split View</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleToggleFullscreen}
+                      className="flex items-center gap-1 px-2 py-0.5 rounded border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-700"
+                      title={isFullscreen ? 'Exit Full Screen (Esc)' : 'Expand to Full Screen'}
+                    >
+                      {isFullscreen ? <Minimize2 size={11} /> : <Maximize2 size={11} />}
+                      <span>{isFullscreen ? 'Exit' : 'Full Screen'}</span>
+                    </button>
                     <span>Viewport: {viewportMode}</span>
                   </div>
                 </div>
@@ -643,7 +763,10 @@ function example(): void {
                           Links: <strong className="text-neutral-700 dark:text-neutral-300">{markdownStats.linkCount}</strong>
                         </span>
                         <span>
-                          Render Engine: <strong className="text-neutral-700 dark:text-neutral-300">GFM</strong>
+                          Diagrams: <strong className="text-neutral-700 dark:text-neutral-300">{markdownStats.diagramCount}</strong>
+                        </span>
+                        <span>
+                          Render Engine: <strong className="text-neutral-700 dark:text-neutral-300">GFM + Mermaid</strong>
                         </span>
                       </>
                     )}
