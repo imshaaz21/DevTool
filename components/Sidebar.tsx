@@ -44,6 +44,7 @@ import {
   FileKey,
   BadgeCheck,
   CalendarDays,
+  Loader2,
 } from 'lucide-react';
 
 interface NavItem {
@@ -56,10 +57,15 @@ interface NavItem {
 export function Sidebar() {
   const pathname = usePathname();
   const [currentTime, setCurrentTime] = useState('');
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
   const { isCollapsed, toggleSidebar } = useSidebar();
   const { isFavourite } = useFavourites();
 
   const isActive = (path: string) => pathname === path;
+
+  useEffect(() => {
+    setPendingPath(null);
+  }, [pathname]);
 
   useEffect(() => {
     const updateTime = () => {
@@ -113,34 +119,49 @@ export function Sidebar() {
 
   const renderNavItem = (item: NavItem) => {
     const Active = isActive(item.path);
+    const isLoading = pendingPath === item.path && !Active;
     const Icon = item.icon;
 
     return (
       <li key={item.path}>
         <Link
           href={item.path}
+          onClick={() => {
+            if (item.path !== pathname) {
+              setPendingPath(item.path);
+            }
+          }}
           className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs transition-colors group relative ${
             Active
               ? 'bg-neutral-100 dark:bg-neutral-800/90 text-neutral-950 dark:text-white font-medium'
+              : isLoading
+              ? 'bg-neutral-100/70 dark:bg-neutral-800/50 text-neutral-900 dark:text-neutral-100'
               : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-900 hover:text-neutral-900 dark:hover:text-neutral-200'
           } ${isCollapsed ? 'justify-center' : ''}`}
           title={isCollapsed ? `${item.name}${item.badge ? ` (${item.badge})` : ''}` : undefined}
         >
-          <Icon
-            size={16}
-            strokeWidth={Active ? 2 : 1.75}
-            className={`shrink-0 transition-colors ${
-              Active
-                ? 'text-neutral-950 dark:text-white'
-                : 'text-neutral-500 dark:text-neutral-400 group-hover:text-neutral-800 dark:group-hover:text-neutral-200'
-            }`}
-          />
+          {isLoading && isCollapsed ? (
+            <Loader2 size={16} className="shrink-0 animate-spin text-neutral-700 dark:text-neutral-300" />
+          ) : (
+            <Icon
+              size={16}
+              strokeWidth={Active ? 2 : 1.75}
+              className={`shrink-0 transition-colors ${
+                Active
+                  ? 'text-neutral-950 dark:text-white'
+                  : 'text-neutral-500 dark:text-neutral-400 group-hover:text-neutral-800 dark:group-hover:text-neutral-200'
+              }`}
+            />
+          )}
           {!isCollapsed && (
             <span className="truncate flex-1">
               {item.name}
             </span>
           )}
-          {!isCollapsed && item.badge && (
+          {!isCollapsed && isLoading && (
+            <Loader2 size={13} className="ml-auto shrink-0 animate-spin text-neutral-600 dark:text-neutral-300" />
+          )}
+          {!isCollapsed && !isLoading && item.badge && (
             <span className="ml-auto text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60 shrink-0">
               {item.badge}
             </span>
