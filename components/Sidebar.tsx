@@ -46,6 +46,7 @@ import {
   CalendarDays,
   Menu,
   X,
+  Loader2,
 } from 'lucide-react';
 
 interface NavItem {
@@ -58,15 +59,21 @@ interface NavItem {
 export function Sidebar() {
   const pathname = usePathname();
   const [currentTime, setCurrentTime] = useState('');
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
   const { isCollapsed, toggleSidebar, isMobileOpen, setMobileOpen, toggleMobileSidebar } = useSidebar();
   const { isFavourite } = useFavourites();
 
   const isActive = (path: string) => pathname === path;
 
-  // Close the mobile drawer automatically when navigating to a new route
+  // Close the mobile drawer and clear loading indicator when navigating to a new route
   useEffect(() => {
     setMobileOpen(false);
+    setPendingPath(null);
   }, [pathname, setMobileOpen]);
+
+  useEffect(() => {
+    setPendingPath(null);
+  }, [pathname]);
 
   useEffect(() => {
     const updateTime = () => {
@@ -120,34 +127,45 @@ export function Sidebar() {
 
   const renderNavItem = (item: NavItem) => {
     const Active = isActive(item.path);
+    const isLoading = pendingPath === item.path && !Active;
     const Icon = item.icon;
 
     return (
       <li key={item.path}>
         <Link
           href={item.path}
-          onClick={() => setMobileOpen(false)}
+          onClick={() => {
+            setMobileOpen(false);
+            if (item.path !== pathname) {
+              setPendingPath(item.path);
+            }
+          }}
           className={`flex items-center gap-2.5 px-2.5 py-2 rounded-base text-xs transition-all group relative ${
             Active
               ? 'bg-main text-mtext font-bold border-2 border-border shadow-shadow-sm'
+              : isLoading
+              ? 'bg-surfaceMuted text-text font-semibold border-2 border-border/50'
               : 'text-text font-medium border-2 border-transparent hover:border-border hover:bg-surfaceMuted'
           } ${isCollapsed ? 'md:justify-center' : ''}`}
           title={isCollapsed ? `${item.name}${item.badge ? ` (${item.badge})` : ''}` : undefined}
         >
-          <Icon
-            size={16}
-            strokeWidth={Active ? 2.5 : 2}
-            className={`shrink-0 ${Active ? 'text-mtext' : 'text-text'}`}
-          />
+          {isLoading && isCollapsed ? (
+            <Loader2 size={16} className="shrink-0 animate-spin text-text" />
+          ) : (
+            <Icon
+              size={16}
+              strokeWidth={Active ? 2.5 : 2}
+              className={`shrink-0 ${Active ? 'text-mtext' : 'text-text'}`}
+            />
+          )}
           <span className={`truncate flex-1 ${isCollapsed ? 'md:hidden' : ''}`}>
             {item.name}
           </span>
-          {item.badge && (
-            <span
-              className={`ml-auto text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded-base bg-surfaceMuted text-text border border-border/50 shrink-0 ${
-                isCollapsed ? 'md:hidden' : ''
-              }`}
-            >
+          {!isCollapsed && isLoading && (
+            <Loader2 size={13} className="ml-auto shrink-0 animate-spin text-text" />
+          )}
+          {!isCollapsed && !isLoading && item.badge && (
+            <span className="ml-auto text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded-base bg-surfaceMuted text-text border border-border/50 shrink-0">
               {item.badge}
             </span>
           )}

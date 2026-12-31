@@ -1,31 +1,22 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 
 /**
- * Thin top progress bar for internal route navigation.
- *
- * Uses zero external dependencies and theme CSS variables so it matches
- * light/dark modes automatically. Avoids useSearchParams so static
- * prerendering does not require a Suspense boundary.
+ * Displays a sleek theme-matched top progress bar during client-side route transitions.
  */
 export function NavigationProgress() {
   const pathname = usePathname();
-  const [visible, setVisible] = useState(false);
+  const [isNavigating, setIsNavigating] = useState(false);
   const [progress, setProgress] = useState(0);
-  const trickleRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const doneRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const safetyRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearTimers = () => {
-    if (trickleRef.current) {
-      clearInterval(trickleRef.current);
-      trickleRef.current = null;
-    }
-    if (doneRef.current) {
-      clearTimeout(doneRef.current);
-      doneRef.current = null;
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
     }
     if (safetyRef.current) {
       clearTimeout(safetyRef.current);
@@ -33,80 +24,50 @@ export function NavigationProgress() {
     }
   };
 
-  const finish = () => {
+  // Complete and hide bar whenever pathname finishes changing
+  useEffect(() => {
+    if (!isNavigating) return;
     clearTimers();
     setProgress(100);
-    doneRef.current = setTimeout(() => {
-      setVisible(false);
+    const doneTimer = setTimeout(() => {
+      setIsNavigating(false);
       setProgress(0);
-    }, 220);
-  };
+    }, 180);
+    return () => clearTimeout(doneTimer);
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Complete the bar when the route actually changes
+  // Start progress bar on internal link clicks
   useEffect(() => {
-    if (visible) {
-      finish();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+    const handleClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        return;
+      }
 
-  useEffect(() => {
-    const start = () => {
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest('a');
+      if (!anchor) return;
+
+      const href = anchor.getAttribute('href');
+      if (!href || !href.startsWith('/') || href.startsWith('//')) return;
+      if (anchor.target === '_blank' || anchor.hasAttribute('download')) return;
+
+      const targetPath = href.split('?')[0].split('#')[0];
+      if (targetPath === pathname) return;
+
       clearTimers();
-      setVisible(true);
-      setProgress(20);
+      setIsNavigating(true);
+      setProgress(18);
 
-      trickleRef.current = setInterval(() => {
-        setProgress((prev) => {
-          if (prev >= 88) return prev;
-          const step = prev < 50 ? 12 : prev < 75 ? 5 : 2;
-          return Math.min(88, prev + step);
-        });
-      }, 180);
+      timerRef.current = setInterval(() => {
+        setProgress((prev) => (prev < 88 ? prev + Math.max(2, (88 - prev) * 0.15) : prev));
+      }, 150);
 
-      // Guard against cancelled navigations so the bar never stays stuck
-      safetyRef.current = setTimeout(finish, 8000);
-    };
-
-    const handleClick = (event: MouseEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      ) {
-        return;
-      }
-
-      const target = (event.target as HTMLElement | null)?.closest('a');
-      if (!target) return;
-
-      const href = target.getAttribute('href');
-      if (!href || target.target === '_blank' || target.hasAttribute('download')) {
-        return;
-      }
-
-      if (
-        href.startsWith('#') ||
-        href.startsWith('mailto:') ||
-        href.startsWith('tel:')
-      ) {
-        return;
-      }
-
-      let url: URL;
-      try {
-        url = new URL(target.href, window.location.href);
-      } catch {
-        return;
-      }
-
-      if (url.origin !== window.location.origin) return;
-      if (url.pathname === window.location.pathname) return;
-
-      start();
+      // Safety fallback in case navigation is aborted
+      safetyRef.current = setTimeout(() => {
+        clearTimers();
+        setIsNavigating(false);
+        setProgress(0);
+      }, 12000);
     };
 
     document.addEventListener('click', handleClick, true);
@@ -114,26 +75,22 @@ export function NavigationProgress() {
       document.removeEventListener('click', handleClick, true);
       clearTimers();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [pathname]);
 
-  if (!visible) return null;
+  if (!isNavigating) return null;
 
   return (
     <div
+      className="fixed top-0 left-0 right-0 z-[100] h-[3px] bg-transparent pointer-events-none"
       role="progressbar"
-      aria-label="Loading page"
+      aria-label="Page loading"
+      aria-valuenow={Math.round(progress)}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={progress}
-      className="fixed top-0 left-0 right-0 z-[100] h-[3px] bg-transparent pointer-events-none"
     >
       <div
-        className="h-full bg-main border-b border-border transition-[width,opacity] duration-150 ease-out"
-        style={{
-          width: `${progress}%`,
-          opacity: progress === 100 ? 0 : 1,
-        }}
+        className="h-full bg-main border-b border-border transition-[width] duration-150 ease-out"
+        style={{ width: `${progress}%` }}
       />
     </div>
   );
