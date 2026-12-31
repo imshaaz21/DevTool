@@ -4,161 +4,280 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 9%;
+    --bg: #f6f6f3;
+    --bw: #ffffff;
+    --blank: #ffffff;
+    --surface-muted: #eeeee8;
+    --text: #111111;
+    --mtext: #111111;
+    --border: #111111;
+    --main: #f4d03f;
+    --main-hover: #ecc222;
+    --main-accent: #f4d03f;
+    --shadow: 3px 3px 0px 0px #111111;
+    --shadow-sm: 2px 2px 0px 0px #111111;
+    --shadow-lg: 5px 5px 0px 0px #111111;
+
+    /* Legacy compatibility vars */
+    --background: 60 14% 96%;
+    --foreground: 0 0% 7%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 9%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
+    --card-foreground: 0 0% 7%;
+    --input: 0 0% 7%;
+    --primary: 48 89% 60%;
+    --primary-foreground: 0 0% 7%;
+    --muted: 60 11% 92%;
+    --muted-foreground: 0 0% 40%;
   }
 
   .dark {
-    --background: 0 0% 4%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 6.5%;
-    --card-foreground: 0 0% 98%;
-    --border: 0 0% 15%;
-    --input: 0 0% 15%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --muted: 0 0% 15%;
-    --muted-foreground: 0 0% 64%;
+    --bg: #111113;
+    --bw: #18181b;
+    --blank: #18181b;
+    --surface-muted: #222226;
+    --text: #f4f4f5;
+    --mtext: #111111;
+    --border: #3f3f46;
+    --main: #f4d03f;
+    --main-hover: #ecc222;
+    --main-accent: #f4d03f;
+    --shadow: 3px 3px 0px 0px #000000;
+    --shadow-sm: 2px 2px 0px 0px #000000;
+    --shadow-lg: 5px 5px 0px 0px #000000;
+
+    /* Legacy compatibility vars */
+    --background: 240 6% 7%;
+    --foreground: 240 5% 96%;
+    --card: 240 6% 10%;
+    --card-foreground: 240 5% 96%;
+    --input: 240 5% 26%;
+    --primary: 48 89% 60%;
+    --primary-foreground: 0 0% 7%;
+    --muted: 240 6% 14%;
+    --muted-foreground: 240 5% 65%;
   }
 
   body {
-    @apply antialiased bg-[#fafafa] text-neutral-900 dark:bg-[#09090b] dark:text-neutral-100 selection:bg-neutral-200 dark:selection:bg-neutral-800;
+    @apply antialiased bg-bg text-text font-medium selection:bg-main selection:text-mtext;
     min-height: 100vh;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
-  /* Custom Clean Minimal Scrollbar - True Neutral */
+  /* Clean Tactile Scrollbar */
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: transparent;
+    background: var(--bg);
   }
   ::-webkit-scrollbar-thumb {
-    @apply bg-neutral-300 dark:bg-neutral-800 rounded-full hover:bg-neutral-400 dark:hover:bg-neutral-700 transition-colors;
+    background: var(--border);
+    border-radius: 0;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--main);
+  }
+}
+
+/* Mobile responsiveness: neutralize desktop sidebar left margin across all 31 tool pages */
+@media (max-width: 767px) {
+  main {
+    margin-left: 0 !important;
   }
 }
 
 @layer components {
-  /* Minimalist Neutral Card */
+  /* Neubrutalist Card */
   .card {
-    @apply bg-white dark:bg-[#111113] rounded-xl border border-neutral-200/80 dark:border-neutral-800/80 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-all;
+    background-color: var(--bw);
+    color: var(--text);
+    border: 2px solid var(--border);
+    border-radius: 5px;
+    box-shadow: var(--shadow);
+    @apply p-4 sm:p-5 transition-all;
   }
 
   .stat-card {
-    @apply bg-white dark:bg-[#111113] rounded-xl p-4 border border-neutral-200/80 dark:border-neutral-800/80 flex flex-col gap-1 transition-colors;
+    background-color: var(--bw);
+    color: var(--text);
+    border: 2px solid var(--border);
+    border-radius: 5px;
+    box-shadow: var(--shadow-sm);
+    @apply p-4 flex flex-col gap-1 transition-all;
   }
 
-  /* Standard Monochrome Buttons */
+  /* Neubrutalist Buttons */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all focus:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400 dark:focus-visible:ring-neutral-500 disabled:opacity-40 disabled:cursor-not-allowed;
+    border: 2px solid var(--border);
+    border-radius: 5px;
+    @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none disabled:translate-x-0 disabled:translate-y-0;
   }
 
   .btn-primary {
-    @apply bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 font-semibold shadow-sm active:scale-[0.99];
+    background-color: var(--main);
+    color: var(--mtext);
+    box-shadow: var(--shadow-sm);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--main-hover);
+    transform: translate(2px, 2px);
+    box-shadow: none;
+  }
+  .btn-primary:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: none;
   }
 
   .btn-secondary {
-    @apply bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800/80 hover:text-neutral-900 dark:hover:text-white active:scale-[0.99];
+    background-color: var(--bw);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background-color: var(--surface-muted);
+    transform: translate(2px, 2px);
+    box-shadow: none;
+  }
+  .btn-secondary:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: none;
   }
 
   .btn-sm {
     @apply px-2.5 py-1 text-xs;
   }
 
-  /* Minimalist Neutral Input */
+  /* Neubrutalist Input */
   .input {
-    @apply block w-full rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 px-3 py-2 text-sm placeholder:text-neutral-400 dark:placeholder:text-neutral-600 focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:focus:ring-neutral-600 transition-colors;
+    background-color: var(--bw);
+    color: var(--text);
+    border: 2px solid var(--border);
+    border-radius: 5px;
+    box-shadow: var(--shadow-sm);
+    @apply block w-full px-3 py-2 text-sm font-medium placeholder:text-neutral-500 dark:placeholder:text-neutral-400 focus:outline-none focus:ring-0 focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-none transition-all;
   }
 
-  /* Minimalist Table */
+  /* Neubrutalist Table */
   .modern-table {
-    @apply min-w-full text-left text-sm divide-y divide-neutral-200 dark:divide-neutral-800;
+    border: 2px solid var(--border);
+    @apply min-w-full text-left text-sm;
+  }
+
+  .modern-table thead {
+    background-color: var(--main);
+    color: var(--mtext);
+    border-bottom: 2px solid var(--border);
   }
 
   .modern-table th {
-    @apply px-4 py-3 text-xs font-semibold text-neutral-500 dark:text-neutral-400 bg-neutral-50/50 dark:bg-neutral-900/50 uppercase tracking-wider;
-  }
-
-  .modern-table td {
-    @apply px-4 py-2.5 whitespace-nowrap text-neutral-700 dark:text-neutral-300 transition-colors;
+    color: var(--mtext);
+    border-right: 2px solid var(--border);
+    @apply px-4 py-3 text-xs font-bold uppercase tracking-wider last:border-r-0;
   }
 
   .modern-table tbody tr {
+    background-color: var(--bw);
+    border-bottom: 2px solid var(--border);
     @apply transition-colors;
   }
 
-  .modern-table tbody tr:hover {
-    @apply bg-neutral-100/70 dark:bg-neutral-800/60;
+  .modern-table td {
+    color: var(--text);
+    border-right: 2px solid var(--border);
+    @apply px-4 py-2.5 whitespace-nowrap font-medium last:border-r-0;
   }
 
-  .modern-table tbody tr:hover td {
-    @apply text-neutral-950 dark:text-neutral-50;
+  .modern-table tbody tr:hover {
+    background-color: var(--surface-muted);
+  }
+
+  .nb-badge {
+    border: 2px solid var(--border);
+    border-radius: 5px;
+    @apply inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wide;
+  }
+
+  .nb-card-hover {
+    transition: transform 120ms ease, box-shadow 120ms ease;
+  }
+  .nb-card-hover:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--shadow-lg);
   }
 }
 
-/* Override JSONEditor classic electric blue (#3883fa) styling with clean neutral developer theme */
+/* Override JSONEditor classic electric blue (#3883fa) styling with Neubrutalist theme */
 .jsoneditor {
-  border: 1px solid #262626 !important;
-  background-color: transparent !important;
+  border: 2px solid #000000 !important;
+  border-radius: 5px !important;
+  box-shadow: var(--shadow-sm) !important;
+  overflow: hidden !important;
+  background-color: var(--bw) !important;
 }
 .dark .jsoneditor {
-  border: 1px solid #262626 !important;
+  border: 2px solid #000000 !important;
 }
 .jsoneditor-menu {
-  background-color: #171717 !important;
-  border-bottom: 1px solid #262626 !important;
+  background-color: var(--main) !important;
+  border-bottom: 2px solid #000000 !important;
 }
 .jsoneditor-menu button {
-  opacity: 0.8 !important;
+  opacity: 0.9 !important;
 }
 .jsoneditor-menu button:hover {
   opacity: 1 !important;
 }
 .jsoneditor-navigation-bar {
-  background: #171717 !important;
-  border-bottom: 1px solid #262626 !important;
+  background: var(--surface-muted) !important;
+  border-bottom: 2px solid #000000 !important;
 }
 .jsoneditor-statusbar {
-  background-color: #171717 !important;
-  border-top: 1px solid #262626 !important;
-  color: #a3a3a3 !important;
+  background-color: var(--surface-muted) !important;
+  border-top: 2px solid #000000 !important;
+  color: var(--text) !important;
+  font-weight: 600 !important;
 }
 .dark .ace-chrome {
-  background-color: #0d0d0f !important;
-  color: #e5e5e5 !important;
+  background-color: #171b28 !important;
+  color: #e5e9f5 !important;
 }
 .dark .ace-chrome .ace_gutter {
-  background-color: #141416 !important;
-  color: #737373 !important;
-  border-right: 1px solid #262626 !important;
+  background-color: #1d2232 !important;
+  color: #8b95b0 !important;
+  border-right: 2px solid #000000 !important;
 }
 .dark .ace-chrome .ace_cursor {
-  color: #f5f5f5 !important;
+  color: #ffdc58 !important;
 }
 .dark .ace-chrome .ace_marker-layer .ace_active-line {
-  background-color: #1a1a1e !important;
+  background-color: #252b40 !important;
 }
 
-/* Professional Select */
+/* Neubrutalist Select */
 select {
   @apply appearance-none bg-no-repeat bg-right pr-9;
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23737373' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23000000' stroke-linecap='square' stroke-linejoin='miter' stroke-width='2.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
 }
 
 .dark select {
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23a3a3a3' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23f4f6fb' stroke-linecap='square' stroke-linejoin='miter' stroke-width='2.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
 }
 
 option {
-  @apply bg-white text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100;
+  background-color: var(--bw);
+  color: var(--text);
+}
+
+/* Global toast styling for React Hot Toast */
+div[role="status"] {
+  font-weight: 600;
+}
+
+/* Keep scrollbar-none clean */
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
