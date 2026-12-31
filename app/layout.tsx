@@ -9,13 +9,11 @@ import { SITE_CONFIG, getJsonLdWebsite, getJsonLdWebApplication } from '@/lib/se
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
   variable: '--font-space-grotesk',
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
   variable: '--font-jetbrains-mono',
 });
 
