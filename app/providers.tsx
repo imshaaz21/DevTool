@@ -12,7 +12,19 @@ export function Providers({ children }: { children: ReactNode }) {
       <SidebarProvider>
         <NavigationProgress />
         {children}
-        <Toaster position="bottom-right" />
+        <Toaster
+          position="bottom-right"
+          toastOptions={{
+            className: 'font-sans text-xs font-bold',
+            style: {
+              background: 'var(--bw)',
+              color: 'var(--text)',
+              border: '2px solid var(--border)',
+              borderRadius: '5px',
+              boxShadow: '4px 4px 0px 0px var(--border)',
+            },
+          }}
+        />
       </SidebarProvider>
     </ThemeProvider>
   );

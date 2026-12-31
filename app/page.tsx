@@ -356,66 +356,67 @@ export default function Home() {
   }, [search, selectedCategory, isFavourite]);
 
   return (
-    <div className="flex bg-[#fafafa] dark:bg-[#09090b] min-h-screen text-neutral-900 dark:text-neutral-100">
+    <div className="flex min-h-screen text-text">
       <Sidebar />
 
       <main
-        className="flex-1 p-6 md:p-10 transition-[margin] duration-200"
+        className="flex-1 px-4 pt-16 pb-10 sm:px-6 md:p-10 transition-[margin] duration-200"
         style={{ marginLeft: width }}
       >
-        <div className="max-w-5xl mx-auto space-y-8">
+        <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8">
           {/* Header */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b-2 border-border">
               <div>
-                <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50">
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-text">
                   Developer Utilities
                 </h1>
-                <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-0.5">
-                  Internal engineering suite for data generation, JSON diffing, cryptography, and formatting.
+                <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 mt-1">
+                  Client-side tools for data generation, JSON diffing, cryptography, and formatting.
                 </p>
               </div>
-              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-xs text-neutral-500 font-mono">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                {TOOLS.length} utilities ready
-              </div>
+              <span className="text-xs font-mono font-semibold text-neutral-500 dark:text-neutral-400 shrink-0">
+                {TOOLS.length} tools
+              </span>
             </div>
 
             {/* Filter Bar */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <div className="flex flex-col lg:flex-row gap-3">
               <div className="relative flex-1">
-                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+                <Search size={15} strokeWidth={2} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search utilities by name or keyword..."
-                  className="w-full pl-9 pr-4 py-2 text-xs rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:focus:ring-neutral-600 transition-colors"
+                  className="w-full pl-9 pr-14 py-2 text-xs sm:text-sm font-medium rounded-base border-2 border-border bg-bw text-text placeholder:text-neutral-400 dark:placeholder:text-neutral-500 shadow-shadow-sm focus:outline-none focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-none transition-all"
                 />
                 {search && (
                   <button
+                    type="button"
                     onClick={() => setSearch('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold px-1.5 py-0.5 rounded-base text-text/70 hover:text-text hover:bg-surfaceMuted transition-colors"
                   >
                     Clear
                   </button>
                 )}
               </div>
 
-              <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
                 {CATEGORIES.map(category => (
                   <button
                     key={category}
+                    type="button"
                     onClick={() => setSelectedCategory(category)}
-                    className={`px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition-colors ${
+                    className={`px-3 py-1.5 rounded-base text-xs font-bold whitespace-nowrap border-2 transition-all ${
                       selectedCategory === category
-                        ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 font-semibold'
-                        : 'bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-white'
+                        ? 'border-border bg-main text-mtext'
+                        : 'border-border bg-bw text-text hover:bg-surfaceMuted'
                     }`}
                   >
                     {category}
                     {category === 'Favourites' && favouriteCount > 0 && (
-                      <span className="ml-1.5 font-mono text-[10px] opacity-70">
+                      <span className="ml-1 font-mono text-[10px] opacity-80">
                         {favouriteCount}
                       </span>
                     )}
@@ -428,17 +429,17 @@ export default function Home() {
           {/* Recently used: automatic, unlike favourites, and only while nothing is filtered */}
           {recentTools.length > 0 && selectedCategory === 'All' && !search && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="flex items-center gap-1 text-[11px] font-medium text-neutral-500 dark:text-neutral-400 mr-0.5">
-                <History size={12} />
+              <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-neutral-500 dark:text-neutral-400 mr-1">
+                <History size={12} strokeWidth={2} />
                 Recent
               </span>
               {recentTools.map(tool => (
                 <Link
                   key={tool.href}
                   href={tool.href}
-                  className="flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-base text-[11px] font-semibold border border-border/40 bg-bw text-text hover:border-border hover:bg-surfaceMuted transition-colors"
                 >
-                  <tool.icon size={12} strokeWidth={1.8} />
+                  <tool.icon size={12} strokeWidth={2} />
                   {tool.title}
                 </Link>
               ))}
@@ -447,27 +448,27 @@ export default function Home() {
 
           {/* Tools Grid */}
           {filteredTools.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredTools.map((tool) => {
                 const Icon = tool.icon;
                 const favourited = isFavourite(tool.href);
                 return (
                   <div
                     key={tool.href}
-                    className="group relative flex flex-col justify-between p-4 rounded-xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-[#111113] hover:border-neutral-300 dark:hover:border-neutral-700 hover:bg-neutral-50/50 dark:hover:bg-neutral-900 transition-all shadow-[0_1px_2px_rgba(0,0,0,0.02)] focus-within:border-neutral-400 dark:focus-within:border-neutral-600"
+                    className="group nb-card-hover relative flex flex-col justify-between p-4 rounded-base border-2 border-border bg-bw shadow-shadow focus-within:ring-2 focus-within:ring-main"
                   >
                     {/* Covering link: keeps the whole card clickable while leaving the star a real button */}
                     <Link
                       href={tool.href}
                       aria-label={`Open ${tool.title}`}
-                      className="absolute inset-0 z-10 rounded-xl"
+                      className="absolute inset-0 z-10 rounded-base"
                     />
                     <div>
                       <div className="flex items-start justify-between gap-2 mb-3">
-                        <div className="w-8 h-8 rounded-lg bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 flex items-center justify-center border border-neutral-200/60 dark:border-neutral-700/60 group-hover:bg-neutral-900 group-hover:text-white dark:group-hover:bg-white dark:group-hover:text-neutral-950 transition-colors">
-                          <Icon size={16} strokeWidth={1.8} />
+                        <div className="w-8 h-8 rounded-base bg-surfaceMuted text-text flex items-center justify-center border border-border/40 group-hover:bg-main group-hover:text-mtext group-hover:border-border transition-colors shrink-0">
+                          <Icon size={16} strokeWidth={2} />
                         </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="flex items-center gap-2 shrink-0">
                           <button
                             type="button"
                             onClick={() => handleToggleFavourite(tool)}
@@ -478,55 +479,60 @@ export default function Home() {
                                 : `Add ${tool.title} to favourites`
                             }
                             title={favourited ? 'Remove from favourites' : 'Add to favourites'}
-                            className="relative z-20 p-1 -m-1 rounded-md text-neutral-300 dark:text-neutral-600 hover:text-amber-500 dark:hover:text-amber-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-400 transition-colors"
+                            className={`relative z-20 p-1 rounded-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black ${
+                              favourited
+                                ? 'text-text'
+                                : 'text-neutral-300 dark:text-neutral-600 hover:text-text'
+                            }`}
                           >
                             <Star
                               size={14}
                               strokeWidth={2}
-                              className={favourited ? 'fill-amber-400 text-amber-500 dark:text-amber-400' : ''}
+                              className={favourited ? 'fill-main text-text' : ''}
                             />
                           </button>
-                          <span className="text-[10px] font-mono text-neutral-400 dark:text-neutral-500 bg-neutral-50 dark:bg-neutral-800/60 px-2 py-0.5 rounded border border-neutral-100 dark:border-neutral-800">
+                          <span className="text-[10px] font-mono font-medium text-neutral-500 dark:text-neutral-400">
                             {tool.category}
                           </span>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 group-hover:text-neutral-950 dark:group-hover:text-white transition-colors">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className="text-sm font-bold text-text leading-snug">
                           {tool.title}
                         </h2>
                         {tool.badge && (
-                          <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60 shrink-0">
+                          <span className="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded-base bg-surfaceMuted text-text border border-border/50 shrink-0">
                             {tool.badge}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 line-clamp-2 leading-relaxed">
+                      <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1 line-clamp-2 leading-relaxed">
                         {tool.desc}
                       </p>
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800/80 flex items-center justify-between text-xs text-neutral-400 dark:text-neutral-500 font-medium group-hover:text-neutral-700 dark:group-hover:text-neutral-300 transition-colors">
+                    <div className="mt-4 pt-2.5 border-t border-border/15 flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400 font-semibold group-hover:text-text transition-colors">
                       <span>Open tool</span>
-                      <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" />
+                      <ArrowRight size={13} strokeWidth={2} className="transition-transform group-hover:translate-x-0.5" />
                     </div>
                   </div>
                 );
               })}
             </div>
           ) : (
-            <div className="p-12 text-center border border-dashed border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900/30">
+            <div className="p-10 sm:p-12 text-center border-2 border-dashed border-border rounded-base bg-bw">
               {selectedCategory === 'Favourites' && !search ? (
-                <p className="text-xs text-neutral-500">
+                <p className="text-sm font-semibold text-text">
                   No favourites yet. Use the star on any tool card to pin it here.
                 </p>
               ) : (
-                <p className="text-xs text-neutral-500">No utilities match &ldquo;{search}&rdquo;</p>
+                <p className="text-sm font-semibold text-text">No utilities match &ldquo;{search}&rdquo;</p>
               )}
               <button
+                type="button"
                 onClick={() => { setSearch(''); setSelectedCategory('All'); }}
-                className="mt-2 text-xs font-medium text-neutral-900 dark:text-neutral-100 underline hover:no-underline"
+                className="mt-4 btn btn-primary"
               >
                 Reset filters
               </button>

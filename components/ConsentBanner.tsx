@@ -24,17 +24,17 @@ export function ConsentBanner() {
     <div
       role="dialog"
       aria-label="Analytics consent"
-      className="fixed bottom-4 left-4 z-[60] w-[calc(100%-2rem)] max-w-sm rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] shadow-lg p-4 space-y-3"
+      className="fixed bottom-4 left-4 z-[60] w-[calc(100%-2rem)] max-w-sm rounded-base border-2 border-border bg-bw shadow-shadow p-4 space-y-3"
     >
       <div className="flex items-start gap-2.5">
-        <div className="w-7 h-7 shrink-0 rounded-lg bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 flex items-center justify-center border border-neutral-200/60 dark:border-neutral-700/60">
-          <BarChart3 size={14} strokeWidth={2} />
+        <div className="w-8 h-8 shrink-0 rounded-base bg-surfaceMuted text-text flex items-center justify-center border-2 border-border">
+          <BarChart3 size={15} strokeWidth={2} />
         </div>
         <div className="space-y-1">
-          <p className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+          <p className="text-xs font-bold text-text">
             Help improve these tools?
           </p>
-          <p className="text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
+          <p className="text-[11px] leading-relaxed text-neutral-600 dark:text-neutral-300 font-medium">
             Anonymous usage analytics help me see which tools are worth the work. It stays off
             unless you allow it.
           </p>
@@ -45,14 +45,15 @@ export function ConsentBanner() {
             being left out.
           */}
           <details className="group">
-            <summary className="text-[11px] font-medium text-neutral-600 dark:text-neutral-300 cursor-pointer hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors list-none flex items-center gap-1">
+            <summary className="text-[11px] font-bold text-text cursor-pointer hover:underline list-none flex items-center gap-1">
               <ChevronRight
                 size={11}
+                strokeWidth={2.5}
                 className="shrink-0 transition-transform group-open:rotate-90"
               />
               What is collected
             </summary>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
+            <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-600 dark:text-neutral-300 font-medium">
               Which pages you open and how you move around them, through a third party analytics
               service. That includes session replay, so it can record what is on screen. No
               account, no ads, and you can change your mind any time under Privacy in the sidebar.
@@ -61,18 +62,18 @@ export function ConsentBanner() {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 pl-9">
+      <div className="flex items-center gap-2 pl-10">
         <button
           type="button"
           onClick={() => setConsent('granted')}
-          className="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 hover:bg-neutral-800 dark:hover:bg-neutral-100 transition-colors"
+          className="flex-1 py-1.5 rounded-base border-2 border-border text-xs font-bold bg-main text-mtext shadow-shadow-sm hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all"
         >
           Allow
         </button>
         <button
           type="button"
           onClick={() => setConsent('denied')}
-          className="flex-1 py-1.5 rounded-lg text-xs font-medium border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+          className="flex-1 py-1.5 rounded-base border-2 border-border text-xs font-bold bg-bw text-text shadow-shadow-sm hover:bg-surfaceMuted hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all"
         >
           No thanks
         </button>

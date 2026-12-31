@@ -44,6 +44,8 @@ import {
   FileKey,
   BadgeCheck,
   CalendarDays,
+  Menu,
+  X,
   Loader2,
 } from 'lucide-react';
 
@@ -58,10 +60,16 @@ export function Sidebar() {
   const pathname = usePathname();
   const [currentTime, setCurrentTime] = useState('');
   const [pendingPath, setPendingPath] = useState<string | null>(null);
-  const { isCollapsed, toggleSidebar } = useSidebar();
+  const { isCollapsed, toggleSidebar, isMobileOpen, setMobileOpen, toggleMobileSidebar } = useSidebar();
   const { isFavourite } = useFavourites();
 
   const isActive = (path: string) => pathname === path;
+
+  // Close the mobile drawer and clear loading indicator when navigating to a new route
+  useEffect(() => {
+    setMobileOpen(false);
+    setPendingPath(null);
+  }, [pathname, setMobileOpen]);
 
   useEffect(() => {
     setPendingPath(null);
@@ -127,47 +135,39 @@ export function Sidebar() {
         <Link
           href={item.path}
           onClick={() => {
+            setMobileOpen(false);
             if (item.path !== pathname) {
               setPendingPath(item.path);
             }
           }}
-          className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs transition-colors group relative ${
+          className={`flex items-center gap-2.5 px-2.5 py-2 rounded-base text-xs transition-all group relative ${
             Active
-              ? 'bg-neutral-100 dark:bg-neutral-800/90 text-neutral-950 dark:text-white font-medium'
+              ? 'bg-main text-mtext font-bold border-2 border-border shadow-shadow-sm'
               : isLoading
-              ? 'bg-neutral-100/70 dark:bg-neutral-800/50 text-neutral-900 dark:text-neutral-100'
-              : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-900 hover:text-neutral-900 dark:hover:text-neutral-200'
-          } ${isCollapsed ? 'justify-center' : ''}`}
+              ? 'bg-surfaceMuted text-text font-semibold border-2 border-border/50'
+              : 'text-text font-medium border-2 border-transparent hover:border-border hover:bg-surfaceMuted'
+          } ${isCollapsed ? 'md:justify-center' : ''}`}
           title={isCollapsed ? `${item.name}${item.badge ? ` (${item.badge})` : ''}` : undefined}
         >
           {isLoading && isCollapsed ? (
-            <Loader2 size={16} className="shrink-0 animate-spin text-neutral-700 dark:text-neutral-300" />
+            <Loader2 size={16} className="shrink-0 animate-spin text-text" />
           ) : (
             <Icon
               size={16}
-              strokeWidth={Active ? 2 : 1.75}
-              className={`shrink-0 transition-colors ${
-                Active
-                  ? 'text-neutral-950 dark:text-white'
-                  : 'text-neutral-500 dark:text-neutral-400 group-hover:text-neutral-800 dark:group-hover:text-neutral-200'
-              }`}
+              strokeWidth={Active ? 2.5 : 2}
+              className={`shrink-0 ${Active ? 'text-mtext' : 'text-text'}`}
             />
           )}
-          {!isCollapsed && (
-            <span className="truncate flex-1">
-              {item.name}
-            </span>
-          )}
+          <span className={`truncate flex-1 ${isCollapsed ? 'md:hidden' : ''}`}>
+            {item.name}
+          </span>
           {!isCollapsed && isLoading && (
-            <Loader2 size={13} className="ml-auto shrink-0 animate-spin text-neutral-600 dark:text-neutral-300" />
+            <Loader2 size={13} className="ml-auto shrink-0 animate-spin text-text" />
           )}
           {!isCollapsed && !isLoading && item.badge && (
-            <span className="ml-auto text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60 shrink-0">
+            <span className="ml-auto text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded-base bg-surfaceMuted text-text border border-border/50 shrink-0">
               {item.badge}
             </span>
-          )}
-          {Active && (
-            <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-3.5 bg-neutral-900 dark:bg-white rounded-r-full" />
           )}
         </Link>
       </li>
@@ -177,132 +177,156 @@ export function Sidebar() {
   const favouriteItems = navItems.filter((item) => isFavourite(item.path));
 
   return (
-    <aside
-      className={`fixed left-0 top-0 h-screen z-50 transition-[width] duration-200 ease-in-out border-r border-neutral-200 dark:border-neutral-800 flex flex-col bg-white dark:bg-[#0a0a0c] select-none ${
-        isCollapsed ? 'w-20' : 'w-64'
-      }`}
-    >
-      {/* Sidebar Header */}
-      <div className="h-14 flex items-center justify-between px-3.5 border-b border-neutral-200 dark:border-neutral-800">
-        {!isCollapsed ? (
-          <Link href="/" className="flex items-center gap-2.5 px-1 group">
-            <div className="w-7 h-7 rounded-lg bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 flex items-center justify-center shrink-0 shadow-sm">
-              <Terminal size={15} strokeWidth={2.5} />
-            </div>
-            <div className="flex flex-col">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
-                  DevTools
-                </span>
-                <span className="text-[10px] font-mono px-1.5 py-0.2 bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 rounded">
-                  Suite
-                </span>
-                <span className="text-[10px] font-mono font-medium px-1.5 py-0.2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 rounded">
-                  v2
-                </span>
-              </div>
-            </div>
-          </Link>
-        ) : (
-          <Link href="/" className="mx-auto" title="DevTools Suite v2">
-            <div className="w-7 h-7 rounded-lg bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 flex items-center justify-center shrink-0">
-              <Terminal size={15} strokeWidth={2.5} />
-            </div>
-          </Link>
-        )}
-
+    <>
+      {/* Mobile floating menu trigger */}
+      {!isMobileOpen && (
         <button
-          onClick={toggleSidebar}
-          aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-          title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          type="button"
+          onClick={toggleMobileSidebar}
+          aria-label="Open navigation menu"
+          className="fixed top-3 left-3 z-40 md:hidden inline-flex items-center justify-center w-10 h-10 rounded-base border-2 border-border bg-bw text-text shadow-shadow-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all"
         >
-          {isCollapsed ? <PanelLeft size={16} /> : <PanelLeftClose size={16} />}
+          <Menu size={18} strokeWidth={2.2} />
         </button>
-      </div>
+      )}
 
-      {/* Nav Items */}
-      <nav className="flex-1 py-3 px-2.5 overflow-y-auto overflow-x-hidden">
-        {favouriteItems.length > 0 && (
-          <>
-            <div
-              className={`flex items-center gap-1.5 pb-2 text-[10px] font-medium tracking-wider uppercase text-neutral-400 dark:text-neutral-500 ${
-                isCollapsed ? 'justify-center' : 'px-2'
-              }`}
-              title={isCollapsed ? 'Favourites' : undefined}
-            >
-              <Star size={10} className="fill-amber-400 text-amber-500 shrink-0" />
-              {!isCollapsed && 'Favourites'}
+      {/* Mobile backdrop */}
+      {isMobileOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => setMobileOpen(false)}
+          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+        />
+      )}
+
+      <aside
+        className={`fixed left-0 top-0 h-screen z-50 transition-all duration-200 ease-in-out border-r-2 border-border flex flex-col bg-bw select-none w-64 ${
+          isCollapsed ? 'md:w-20' : 'md:w-64'
+        } ${isMobileOpen ? 'translate-x-0 shadow-shadow-lg' : '-translate-x-full md:translate-x-0'}`}
+      >
+        {/* Sidebar Header */}
+        <div className="h-14 flex items-center justify-between px-3.5 border-b-2 border-border bg-bw">
+          <Link href="/" className={`flex items-center gap-2.5 px-1 group ${isCollapsed ? 'md:hidden' : ''}`}>
+            <div className="w-7 h-7 rounded-base bg-main text-mtext border-2 border-border flex items-center justify-center shrink-0">
+              <Terminal size={14} strokeWidth={2.5} />
             </div>
-            <ul className="space-y-0.5">
-              {favouriteItems.map(renderNavItem)}
-            </ul>
-            <div className="my-2.5 border-t border-neutral-200/70 dark:border-neutral-800/70" />
-          </>
-        )}
-        {!isCollapsed && (
-          <div className="px-2 pb-2 text-[10px] font-medium tracking-wider uppercase text-neutral-400 dark:text-neutral-500">
+            <div className="flex items-center gap-1.5">
+              <span className="text-sm font-bold tracking-tight text-text">
+                DevTools
+              </span>
+              <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 bg-surfaceMuted text-text/80 border border-border/30 rounded-base">
+                v2
+              </span>
+            </div>
+          </Link>
+
+          <Link href="/" className={`mx-auto hidden ${isCollapsed ? 'md:block' : ''}`} title="DevTools Suite v2">
+            <div className="w-7 h-7 rounded-base bg-main text-mtext border-2 border-border flex items-center justify-center shrink-0">
+              <Terminal size={14} strokeWidth={2.5} />
+            </div>
+          </Link>
+
+          {/* Desktop collapse toggle */}
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="hidden md:inline-flex p-1.5 rounded-base border border-border/30 bg-transparent text-text/70 hover:border-border hover:bg-surfaceMuted hover:text-text transition-colors"
+            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {isCollapsed ? <PanelLeft size={15} strokeWidth={2} /> : <PanelLeftClose size={15} strokeWidth={2} />}
+          </button>
+
+          {/* Mobile close button */}
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close navigation menu"
+            className="md:hidden inline-flex p-1.5 rounded-base border border-border/40 bg-transparent text-text hover:bg-surfaceMuted transition-colors"
+          >
+            <X size={16} strokeWidth={2} />
+          </button>
+        </div>
+
+        {/* Nav Items */}
+        <nav className="flex-1 py-3 px-2.5 overflow-y-auto overflow-x-hidden">
+          {favouriteItems.length > 0 && (
+            <>
+              <div
+                className={`flex items-center gap-1.5 pb-2 text-[10px] font-mono font-bold tracking-wider uppercase text-text/60 ${
+                  isCollapsed ? 'md:justify-center' : 'px-2'
+                }`}
+                title={isCollapsed ? 'Favourites' : undefined}
+              >
+                <Star size={11} className="fill-main text-text shrink-0" strokeWidth={2} />
+                <span className={isCollapsed ? 'md:hidden' : ''}>Favourites</span>
+              </div>
+              <ul className="space-y-0.5">
+                {favouriteItems.map(renderNavItem)}
+              </ul>
+              <div className="my-3 border-t border-border/20" />
+            </>
+          )}
+          <div className={`px-2 pb-2 text-[10px] font-mono font-bold tracking-wider uppercase text-text/60 ${isCollapsed ? 'md:hidden' : ''}`}>
             Developer Utilities
           </div>
-        )}
-        <ul className="space-y-0.5">
-          {navItems.map(renderNavItem)}
-        </ul>
-      </nav>
+          <ul className="space-y-0.5">
+            {navItems.map(renderNavItem)}
+          </ul>
+        </nav>
 
-      {/* Footer / Time & Theme */}
-      <div className="p-2.5 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-900/30">
-        {!isCollapsed ? (
-          <>
-            <div className="flex items-center gap-1.5 px-1 pb-2">
+        {/* Footer / Time & Theme */}
+        <div className="p-2.5 border-t-2 border-border bg-bg">
+          <div className={isCollapsed ? 'md:hidden' : ''}>
+            <div className="flex items-center gap-1.5 px-1 pb-2 text-[11px] font-medium">
               <a
                 href="https://github.com/imshaaz21/DevTool/issues/new?template=bug_report.md"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1 text-[11px] text-neutral-500 dark:text-neutral-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
+                className="flex items-center gap-1 text-text/70 hover:text-text hover:underline transition-colors"
               >
-                <Bug size={12} />
-                <span>Report issue</span>
+                <Bug size={12} strokeWidth={2} />
+                <span>Report</span>
               </a>
-              <span className="text-neutral-300 dark:text-neutral-700">·</span>
+              <span className="text-text/30">/</span>
               <a
                 href="https://github.com/imshaaz21/DevTool/issues/new?template=feature_request.md"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1 text-[11px] text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
+                className="flex items-center gap-1 text-text/70 hover:text-text hover:underline transition-colors"
               >
-                <Lightbulb size={12} />
-                <span>Request feature</span>
+                <Lightbulb size={12} strokeWidth={2} />
+                <span>Idea</span>
               </a>
-              <span className="text-neutral-300 dark:text-neutral-700">·</span>
+              <span className="text-text/30">/</span>
               <button
                 type="button"
                 onClick={clearConsent}
-                className="text-[11px] text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200 transition-colors"
+                className="text-text/70 hover:text-text hover:underline transition-colors"
                 title="Review the analytics choice you made"
               >
                 Privacy
               </button>
             </div>
             <div className="flex items-center justify-between gap-2 px-1">
-              <div className="flex items-center gap-2 text-[11px] text-neutral-500 dark:text-neutral-400 font-mono">
+              <div className="flex items-center gap-2 text-[11px] text-text font-mono font-semibold">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" title="Live AST Time" />
                 <span>AST</span>
-                <span className="text-neutral-800 dark:text-neutral-200 font-medium">{currentTime}</span>
+                <span>{currentTime}</span>
               </div>
               <ThemeToggle />
             </div>
-          </>
-        ) : (
-          <div className="flex flex-col items-center gap-2">
+          </div>
+
+          <div className={`hidden flex-col items-center gap-2 ${isCollapsed ? 'md:flex' : ''}`}>
             <a
               href="https://github.com/imshaaz21/DevTool/issues/new/choose"
               target="_blank"
               rel="noopener noreferrer"
-              className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+              className="p-1.5 rounded-base border border-border/30 bg-transparent text-text/70 hover:border-border hover:bg-surfaceMuted hover:text-text transition-colors"
               title="Report issue / Request feature"
             >
-              <Bug size={15} />
+              <Bug size={15} strokeWidth={2} />
             </a>
             <div
               className="w-2 h-2 rounded-full bg-emerald-500"
@@ -310,8 +334,8 @@ export function Sidebar() {
             />
             <ThemeToggle />
           </div>
-        )}
-      </div>
-    </aside>
+        </div>
+      </aside>
+    </>
   );
 }

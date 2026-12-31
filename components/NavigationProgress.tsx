@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 
 /**
- * Displays a sleek top progress bar during client-side route transitions.
+ * Displays a sleek theme-matched top progress bar during client-side route transitions.
  */
 export function NavigationProgress() {
   const pathname = usePathname();
@@ -81,7 +81,7 @@ export function NavigationProgress() {
 
   return (
     <div
-      className="fixed top-0 left-0 right-0 z-[100] h-[3px] bg-neutral-200/70 dark:bg-neutral-800/70 pointer-events-none"
+      className="fixed top-0 left-0 right-0 z-[100] h-[3px] bg-transparent pointer-events-none"
       role="progressbar"
       aria-label="Page loading"
       aria-valuenow={Math.round(progress)}
@@ -89,7 +89,7 @@ export function NavigationProgress() {
       aria-valuemax={100}
     >
       <div
-        className="h-full bg-neutral-900 dark:bg-white transition-[width] duration-150 ease-out"
+        className="h-full bg-main border-b border-border transition-[width] duration-150 ease-out"
         style={{ width: `${progress}%` }}
       />
     </div>
