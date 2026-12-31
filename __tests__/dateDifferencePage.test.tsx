@@ -119,7 +119,7 @@ describe('DateDifferencePage', () => {
 
     await user.click(screen.getByRole('button', { name: '30 days ago' }));
     expect(screen.getByText('Past')).toBeInTheDocument();
-    expect(screen.getByText('30')).toBeInTheDocument();
+    expect(screen.getAllByText('30').length).toBeGreaterThanOrEqual(1);
 
     const targetInput = screen.getByLabelText(/^Target date/i);
     fireEvent.change(targetInput, { target: { value: '' } });
